@@ -6,6 +6,12 @@ var _music: AudioStreamPlayer
 var _cache := {}
 var _song := ""
 var _last := {}
+var _db := 0.0         # volumul efectelor
+
+## volumele din setări, 0..10; 8 e volumul obișnuit
+func volumes(mus: int, sfx: int) -> void:
+	_music.volume_db = -3.0 + _gain(mus); _db = _gain(sfx)
+static func _gain(v: int) -> float: return -80.0 if v <= 0 else linear_to_db(pow(v / 8.0, 1.6))
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,7 +24,7 @@ func _stream(n: String) -> AudioStream:
 	return _cache[n]
 
 func play(n: String) -> void:
-	if muted: return
+	if muted or _db < -70: return
 	var now := Time.get_ticks_msec()
 	if now - int(_last.get(n, -999)) < 25: return
 	_last[n] = now
@@ -26,7 +32,7 @@ func play(n: String) -> void:
 		if not p.playing:
 			p.stream = _stream(n)
 			p.pitch_scale = randf_range(0.96, 1.04) if n in ["coin", "stomp", "step", "petal", "buzz", "feather", "magic", "poof", "ribbit"] else 1.0
-			p.play(); return
+			p.volume_db = _db; p.play(); return
 
 func music(n: String) -> void:
 	if n == _song: return

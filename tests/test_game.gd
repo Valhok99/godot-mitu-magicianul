@@ -13,14 +13,22 @@ func tap(k: int) -> void: key(k, true); await wait(3); key(k, false); await wait
 func run() -> void:
 	root.unfocusable = true
 	var save = root.get_node("Save"); save.enabled = false; root.get_node("Audio").muted = true
-	save.bank = 0; save.wallet = 0; save.best = 0; save.p1_kind = "cat"
+	save.bank = 0; save.wallet = 0; save.best = 0; save.p1_kind = "cat"; save.opt.merge(save.SET_DEF, true); save.opt.limba = 0; save.story_seen = false
+	var ms = root.get_node("Missions"); ms.reset()
 	m = load("res://main.tscn").instantiate(); root.add_child(m); m.release_on_blur = false; await wait(30)
-	ok(m.screen == "title", "pornește în meniu")
+	ok(m.screen == "title", "pornește în meniu"); words()
 	await tap(KEY_DOWN); await tap(KEY_DOWN); await tap(KEY_ENTER); ok(m.screen == "wardrobe", "meniul deschide garderoba")
 	await tap(KEY_D); ok(m.acc_view.cat == 1 and save.acc.cat == 0, "accesoriul blocat se vede, dar nu se poartă")
 	await tap(KEY_W); ok(m.p1_view == "frog" and save.p1_kind == "cat", "Broscoiul rămâne blocat")
 	await tap(KEY_ENTER); ok(m.screen == "title", "înapoi în meniu")
-	await tap(KEY_2); ok(m.screen == "play" and m.sim.two, "2 pornește jocul în doi")
+	await tap(KEY_4); ok(m.screen == "missions", "4 deschide misiunile"); ms.add("monede", 50); ok(ms.waiting() == 1, "50 de monede îndeplinesc o misiune")
+	await tap(KEY_ENTER); ok(save.bank == 300 and ms.waiting() == 0, "Enter ridică premiul (300 de puncte)"); await tap(KEY_ENTER); ok(save.bank == 300, "premiul se ridică o singură dată"); await tap(KEY_ESCAPE); ok(m.screen == "title", "Esc închide misiunile"); ms.reset(); ms.toasts.clear(); save.bank = 0; save.wallet = 0
+	await tap(KEY_5); ok(m.screen == "settings", "5 deschide setările"); await tap(KEY_RIGHT); ok(save.opt.limba == 1 and load("res://scripts/lang.gd").t("SETĂRI") == "SETTINGS", "limba se schimbă pe loc"); await tap(KEY_LEFT); ok(save.opt.limba == 0, "și înapoi în română")
+	await tap(KEY_ESCAPE); ok(m.screen == "title", "Esc închide setările")
+	await tap(KEY_2); ok(m.screen == "story", "prima dată începe povestea"); var st = m.get_node("Story"); await wait(25); await tap(KEY_SPACE); ok(st.at(st.t).lt >= st.scenes[0].d - 24 or st.at(st.t).i == 1, "Spațiu trece la scena următoare")
+	for i in st.scenes.size(): st.t = st.begin_of(i) + 200; await wait(4)
+	st.t = st.total() - 5; await wait(12); ok(m.screen == "play" and m.sim.two and save.story_seen, "după poveste începe jocul în doi"); m.screen = "title"; await wait(3)
+	await tap(KEY_2); ok(m.screen == "play" and m.sim.two, "a doua oară jocul pornește direct")
 	var a = m.sim.players[0]; var b = m.sim.players[1]; m.sim.enemies.clear(); var ax: float = a.x; var bx: float = b.x
 	key(KEY_D, true); await wait(30); key(KEY_D, false); ok(a.x > ax + 20 and absf(b.x - bx) < 2, "D mișcă doar jucătorul 1"); await wait(20)
 	ax = a.x; key(KEY_LEFT, true); await wait(8); key(KEY_LEFT, false); ok(b.x < bx and absf(a.x - ax) < 2, "săgeata mișcă doar jucătorul 2")
@@ -39,14 +47,33 @@ func run() -> void:
 	var dt := (Time.get_ticks_usec() - t0) / 1e6 / steps.size(); key(KEY_D, false)
 	print("  cadre/s: %.0f, pas pe cadru: min %.2f max %.2f px" % [1.0 / dt, steps.min(), steps.max()])
 	ok(steps.min() >= 0.0 and steps.max() < 8.0, "mișcarea desenată nu dă înapoi și nu sare")
-	for lv in 4:
-		ok(m.sim.level_idx == lv and m.shown_level == lv, "nivelul %d e încărcat" % (lv + 1))
-		for p in m.sim.players: p.inv = 9999
-		if lv < 3:
+	var Lv = load("res://scripts/levels.gd").LEVELS; var saw := {}
+	for lv in Lv.size():
+		if lv in [4, 8]: ok(m.screen == "path", "cărarea dintre lumi înainte de nivelul %d" % (lv + 1)); await wait(30); await tap(KEY_ENTER); ok(m.screen == "play", "Enter sare peste cărare")
+		ok(m.sim.level_idx == lv and m.shown_level == lv, "nivelul %d e încărcat: %s" % [lv + 1, Lv[lv].name])
+		for p in m.sim.players: p.inv = 99999
+		await wait(20)
+		if m.sim.dragon == null:
 			m.sim.enemies.clear(); for p in m.sim.players: p.x = m.sim.flag.x - 30; p.y = m.sim.flag.y - 20
 			key(KEY_D, true); key(KEY_RIGHT, true); await wait(70); key(KEY_D, false); key(KEY_RIGHT, false); ok(m.sim.state == "clear", "steagul termină nivelul"); await wait(200)
 		else:
-			m.sim.dragon.active = true; m.sim.hit_dragon(99); await wait(400)
-	ok(m.sim.state == "win", "dragonul învins aduce victoria"); ok(save.bank == m.sim.score and save.best == m.sim.score, "punctele se adună o singură dată (%d)" % save.bank)
+			# lasă bossul să atace, ca să fie desenate toate mișcările lui, apoi îl învinge
+			var d = m.sim.dragon; d.active = true; if d.kind == "lion": d.hp = d.max_hp / 2
+			for i in 700 if d.kind != "dragon" else 60:
+				await physics_frame; saw[d.kind + " " + d.mode] = true
+				for fb in m.sim.fireballs: saw[fb.k] = true
+			ok(m.sim.state == "play", "lupta cu bossul (%s) merge" % d.kind)
+			if d.shield > 0: m.sim.hit_dragon(99); ok(d.shield == 0 and d.hp == d.max_hp, "scutul trolului se sparge primul")
+			m.sim.hit_dragon(999); m.sim.hit_dragon(999); await wait(125); ok(m.sim.beaten == d.kind, "bossul e învins: %s" % d.kind); await wait(260)
+	for k in ["troll throw", "troll jump", "rock", "wave", "lion crouch", "lion charge", "lion dizzy", "lion pounce", "lion throw", "lion roar", "cracker", "spark"]: ok(saw.has(k), "s-a văzut: " + k)
+	ok(m.screen == "story" and m.get_node("Story").kind == "outro", "după leu vine povestea de final"); await wait(30); await tap(KEY_ESCAPE); ok(m.screen == "play", "Esc sare peste poveste")
+	for k in ["dragon", "trol", "leu", "lume", "lume2", "doi"]: ok(ms.done.has(k), "misiune îndeplinită: " + k)
+	ok(m.sim.state == "win", "leul îmblânzit aduce victoria"); ok(save.bank == m.sim.score and save.best == m.sim.score, "punctele se adună o singură dată (%d)" % save.bank)
 	await tap(KEY_ENTER); ok(m.screen == "title", "Enter duce la meniu")
 	print("JOCUL MERGE CAP-COADĂ" if bad == 0 else "PICATE: %d" % bad); quit(bad)
+func words() -> void:
+	var ids := {}; var miss := []; var all := []
+	for f in ["en", "it"]: all.append(JSON.parse_string(FileAccess.get_file_as_string("res://assets/lang/%s.json" % f)))
+	for mi in root.get_node("Missions").LIST: ids[mi.id] = true; for d in all: if not d.has(mi.n): miss.append(mi.n)
+	for two in [false, true]: for k in ["intro", "outro"]: for sc in load("res://scripts/story_scenes.gd").call(k, two): for c in sc.cap: for d in all: if not d.has(c): miss.append(c)
+	ok(ids.size() == 18, "sunt 18 misiuni"); ok(miss.is_empty(), "misiunile și poveștile sunt traduse în engleză și italiană %s" % [miss])

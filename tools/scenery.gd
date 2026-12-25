@@ -19,13 +19,14 @@ static func put(dst: Image, g, x: int, y: int) -> void:
 	dst.blit_rect(g.image(), Rect2i(0, 0, g.w, g.h), Vector2i(x, y))
 
 static func build() -> void:
-	tiles(); trees(); castle(); plants(); items(); prizes(); accessories(); font(); lights(); backgrounds(); icon()
+	tiles(); trees(); castle(); plants(); items(); prizes(); candy(); accessories(); font(); lights(); backgrounds(); icon()
 
 # ---------------------------------------------------------------- dale
-static func tiles() -> void:
+## nm = "" pentru lumea cu iarbă; restul lumilor au alt pământ (D) și alt strat de sus (GR)
+static func tiles(nm := "", dirt := ["6e3c2c", "8f5236", "ad6a42", "c9854f", "e0a468"], top := ["2a6b40", "3c9448", "5cbf4e", "8fe066", "c8f58a"]) -> void:
 	var im := img(32 * 6, 32 * 5)
-	var D := col(["6e3c2c", "8f5236", "ad6a42", "c9854f", "e0a468"])
-	var GR := col(["2a6b40", "3c9448", "5cbf4e", "8fe066", "c8f58a"])
+	var D := col(dirt)
+	var GR := col(top)
 	for v in 4:
 		for row in 2:
 			var ox := v * 32; var oy := row * 32
@@ -108,7 +109,7 @@ static func tiles() -> void:
 				elif y == 1 or x == 0: c = B[3]
 				elif y >= b[3] - 2 or x == b[2] - 1: c = B[1]
 				setp(im, 160 + b[0] + x, 96 + b[1] + y, c)
-	im.save_png(OUT + "sprites/tiles.png")
+	im.save_png(OUT + "sprites/tiles%s.png" % nm)
 
 # ---------------------------------------------------------------- copaci
 static func leaves(im: Image, clumps: Array, r: Array, seed_: int, ctr: Vector2, rad: Vector2) -> void:
@@ -339,6 +340,46 @@ static func items() -> void:
 		var part := fg.get_region(Rect2i(f * 48, 0, 48, 40)); outline(part, Rig.INK); fg.blit_rect(part, Rect2i(0, 0, 48, 40), Vector2i(f * 48, 0))
 	fg.save_png(OUT + "sprites/flag.png")
 
+# ---------------------------------------------------------------- lada de lemn și bomboana din ea
+static func candy() -> void:
+	var c := img(32, 32); var W := col(["5e3a22", "7d4f30", "a06c42", "c08a56", "e0b07a"])
+	for y in 32:
+		for x in 32:
+			var e := mini(mini(x, y), mini(31 - x, 31 - y)); var o: Color
+			if e == 0: o = Rig.INK
+			elif e <= 5: # rama
+				var up := y <= 5 or x <= 5
+				o = W[4] if e == 1 and up else (W[1] if e == 5 or (e == 1 and not up) else W[3])
+				if rf(x >> 2 if y <= 5 or y >= 26 else x, y >> 2 if y > 5 and y < 26 else y) > 0.82 and e > 1: o = W[2]
+			else: # scânduri
+				var k := (x - 6) % 5; o = W[0] if k == 4 else (W[2] if rf(x, y >> 2) > 0.3 else W[1])
+				if y == 6: o = W[0]
+			var dg := absi(x + y - 31) # scândura pe diagonală
+			if e > 5 and dg <= 4: o = W[0] if dg == 4 else (W[4] if x + y - 31 == -3 else (W[3] if rf(x - y, 3) > 0.2 else W[2]))
+			c.set_pixel(x, y, o)
+	for q in [[2, 2], [25, 2], [2, 25], [25, 25]]: # colțare de fier cu nituri
+		for y in 5:
+			for x in 5: c.set_pixel(q[0] + x, q[1] + y, Color("d6dbe6") if x == 0 or y == 0 else (Color("5d6578") if x == 4 or y == 4 else Color("9aa3b8")))
+		c.set_pixel(q[0] + 2, q[1] + 2, Rig.INK); c.set_pixel(q[0] + 1, q[1] + 1, Color.WHITE)
+	c.save_png(OUT + "sprites/lada.png")
+	var im := img(40 * 8, 28 * 2)
+	for v in 2:
+		for f in 8:
+			var g := Rig.new(40, 28, Vector2(20, 14)); var a := TAU * f / 8.0
+			var A: Array = Rig.ramp(["1d7a3a", "35ad4c", "6fdc62"]) if v == 0 else Rig.ramp(["b06c10", "e8a317", "ffcf3d"])
+			var B: Array = Rig.ramp(["bfe0c0", "f0fff0", "ffffff"]) if v == 0 else Rig.ramp(["e8b020", "ffe36b", "fff6c0"])
+			for s in [-1, 1]: # capetele răsucite ale ambalajului
+				var w: float = sin(a) * 0.8 * s
+				g.poly([[s * 7, 0], [s * 16, -8 + w], [s * 14, -3], [s * 17, 0 + w], [s * 14, 3], [s * 16, 8 + w]], A); g.poly([[s * 8, 0], [s * 14.5, -4 + w], [s * 13, 0], [s * 14.5, 4 + w]], B, false)
+			g.ell(0, 0, 9.4, 8.6, A)
+			for k in 3: # dungi oblice care se rotesc
+				var u := fposmod(f / 8.0 + k, 3.0) * 6.6 - 10
+				for j in 60:
+					var yy := -8.6 + j * 0.29; var xx := u + yy * 0.6
+					for t in 6: if Vector2((xx + t * 0.5) / 8.9, yy / 8.1).length() < 1: g.dot(xx + t * 0.5, yy, 1, 1, B[1])
+			g.ell(-3.4, -4, 2.4, 1.5, [Color(1, 1, 1)], false, -0.5); g.outline(); put(im, g, f * 40, v * 28)
+	im.save_png(OUT + "sprites/bomboane.png")
+
 # ---------------------------------------------------------------- premii (ghem, cupă, muscă)
 static func prizes() -> void:
 	var im := img(96 * 3, 120)
@@ -418,13 +459,14 @@ static func accessories() -> void:
 
 # ---------------------------------------------------------------- font 5x7, cu diacritice
 const GLYPHS := {
-	"!": "00005F0000", "+": "08083E0808", ",": "0050300000", "-": "0808080808", ".": "0060600000", "/": "2010080402",
+	"!": "00005F0000", "'": "0000070000", "%": "2313086462", "(": "001C224100", ")": "0041221C00", "+": "08083E0808", ",": "0050300000", "-": "0808080808", ".": "0060600000", "/": "2010080402",
 	"0": "3E5149453E", "1": "00427F4000", "2": "4261514946", "3": "2141454B31", "4": "1814127F10", "5": "2745454539", "6": "3C4A494930", "7": "0171090503", "8": "3649494936", "9": "064949291E",
 	":": "0036360000", "<": "0814224100", ">": "0041221408", "?": "0201510906",
 	"A": "7E1111117E", "B": "7F49494936", "C": "3E41414122", "D": "7F4141221C", "E": "7F49494941", "F": "7F09090901", "G": "3E4149497A", "H": "7F0808087F", "I": "00417F4100", "J": "2040413F01", "K": "7F08142241", "L": "7F40404040", "M": "7F020C027F",
 	"N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "Q": "3E4151215E", "R": "7F09192946", "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "W": "3F4038403F", "X": "6314081463", "Y": "0708700807", "Z": "6151494543"}
-const MARKS := {"Ă": ["A", [[0, 0], [4, 0], [1, 1], [2, 1], [3, 1]]], "Â": ["A", [[2, 0], [1, 1], [3, 1]]], "Î": ["I", [[2, 0], [1, 1], [3, 1]]], "Ș": ["S", [[2, 11], [2, 12], [1, 13]]], "Ț": ["T", [[2, 11], [2, 12], [1, 13]]]}
-const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚ"
+const MARKS := {"Ă": ["A", [[0, 0], [4, 0], [1, 1], [2, 1], [3, 1]]], "Â": ["A", [[2, 0], [1, 1], [3, 1]]], "Î": ["I", [[2, 0], [1, 1], [3, 1]]], "Ș": ["S", [[2, 11], [2, 12], [1, 13]]], "Ț": ["T", [[2, 11], [2, 12], [1, 13]]],
+	"À": ["A", [[1, 0], [2, 1]]], "È": ["E", [[1, 0], [2, 1]]], "É": ["E", [[3, 0], [2, 1]]], "Ì": ["I", [[1, 0], [2, 1]]], "Ò": ["O", [[1, 0], [2, 1]]], "Ù": ["U", [[1, 0], [2, 1]]]}
+const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()"
 static func font() -> void:
 	# rândul 1: litera, rândul 2: conturul ei; celule 9x18, litera începe la (2, 4)
 	var im := img(ORDER.length() * 9, 36)

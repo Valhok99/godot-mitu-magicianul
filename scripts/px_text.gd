@@ -1,13 +1,14 @@
 extends RefCounted
-## Text cu fontul pixel propriu (A-Z, cifre, ăâîșț), cu contur.
-const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚ"
+## Text cu fontul pixel propriu (A-Z, cifre, diacritice), cu contur. Textul e tradus în limba aleasă.
+const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()"
 const FONT := preload("res://assets/sprites/font.png")
+const Lang := preload("res://scripts/lang.gd")
 const INK := Color("2b1d2e")
 
-static func width(s: String, sc := 1.0) -> float: return (s.length() * 6 - 1) * sc
+static func width(s: String, sc := 1.0) -> float: return (Lang.t(s).length() * 6 - 1) * sc
 
 static func draw(ci: CanvasItem, text: String, x: float, y: float, sc := 1.0, col := Color.WHITE, align := 0, edge := INK, top := Color(0, 0, 0, 0)) -> void:
-	var s := text.to_upper().replace("Ş", "Ș").replace("Ţ", "Ț")
+	var s := Lang.t(text).to_upper().replace("Ş", "Ș").replace("Ţ", "Ț")
 	if align == 1: x -= floorf(width(s, sc) / 2)
 	elif align == 2: x -= width(s, sc)
 	for pass_ in 2:

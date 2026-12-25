@@ -5,8 +5,8 @@
 **Variante luate în calcul:** A) desen animat HD, cel mai fluid, pierde aerul retro; B) pixel art mai detaliat, păstrează aerul retro. **Aleasă: B.**
 
 ## Ce rămâne la fel
-Cele 4 niveluri, fizica (viteză, săritură), Mițu, Gugu și Broscoiul blocat, atacurile încărcate, dragonul,
-punctele și accesoriile, premiile, textele în română, tastele. `index.html` nu se modifică.
+Cele 12 niveluri (Regat, Europa, Asia), fizica (viteză, săritură), Mițu, Gugu și Broscoiul blocat, atacurile încărcate, dragonul, trolul, leul chinezesc,
+punctele și accesoriile, premiile, lăzile cu bomboane, misiunile, poveștile, setările, cele 3 limbi, tastele. `index.html` nu se modifică.
 
 ## Ce se schimbă
 - Pixeli de 2 ori mai fini (640x360 în loc de 320x176), personaje cu 6-16 cadre pe mișcare.
@@ -15,8 +15,9 @@ punctele și accesoriile, premiile, textele în română, tastele. `index.html` 
 - Controller pe lângă tastatură și butoanele de pe ecran.
 
 ## Structură (`godot/`)
-- `scripts/levels.gd` hărți și teme; `scripts/sim.gd` regulile jocului, fără desen (se pot testa separat)
-- `scripts/main.gd` stări, taste, cameră; `scripts/*_view.gd` desen; `scripts/hud.gd` meniuri
+- `scripts/levels.gd` hărți; `scripts/themes.gd` aspectul fiecărei lumi; `scripts/sim.gd` regulile jocului, fără desen (se pot testa separat)
+- `scripts/main.gd` stări, taste, cameră; `scripts/*_view.gd` desen; `scripts/hud.gd` și `scripts/menus.gd` meniuri
+- `scripts/story*.gd` poveștile și cărarea dintre lumi; `scripts/missions.gd` misiunile; `scripts/lang.gd` și `assets/lang/` traducerile
 - `tools/gen_art.gd`, `tools/gen_audio.gd` creează fișierele din `assets/`
 - `tests/` teste care rulează fără fereastră
 

@@ -12,6 +12,7 @@ boot_splash/show_image=false
 [autoload]
 
 Audio="*res://scripts/audio.gd"
+Missions="*res://scripts/missions.gd"
 Save="*res://scripts/save.gd"
 
 [display]

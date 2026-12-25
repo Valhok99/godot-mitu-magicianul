@@ -5,6 +5,10 @@ const Rig := preload("res://tools/rig.gd")
 const Chars := preload("res://tools/chars.gd")
 const Scenery := preload("res://tools/scenery.gd")
 const DragonArt := preload("res://tools/dragon_art.gd")
+const WorldArt := preload("res://tools/world_art.gd")
+const WorldBg := preload("res://tools/world_bg.gd")
+const BossArt := preload("res://tools/boss_art.gd")
+const StoryArt := preload("res://tools/story_art.gd")
 
 const FW := 64
 const FH := 64
@@ -15,6 +19,12 @@ func _init() -> void:
 	if only.is_empty() or "chars" in only: characters()
 	if only.is_empty() or "dragon" in only: DragonArt.build()
 	if only.is_empty() or "scenery" in only: Scenery.build()
+	if only.is_empty() or "worlds" in only: WorldArt.build()
+	if only.is_empty() or "worldbg" in only: WorldBg.build()
+	if only.is_empty() or "bosses" in only: BossArt.build()
+	if only.is_empty() or "story" in only: StoryArt.build()
+	# doar o bucată: -- world_bg:paris boss_art:lion
+	for a in only: if ":" in a: load("res://tools/%s.gd" % a.get_slice(":", 0)).call(a.get_slice(":", 1))
 	quit()
 
 static func cyc(i: int, n: int) -> float: return TAU * i / n

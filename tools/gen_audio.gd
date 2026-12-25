@@ -1,6 +1,7 @@
 extends SceneTree
 ## Creează sunetele chiptune din assets/audio. Aceleași note ca în jocul original,
 ## plus armonie și tobe ușoare la muzică. Rulare: godot --headless --path godot -s tools/gen_audio.gd
+## Doar câteva: ... -s tools/gen_audio.gd -- jump music_calm
 const R := 44100
 var buf: PackedFloat32Array
 
@@ -24,7 +25,9 @@ func tone(f: float, d: float, type := "sq", vol := 0.06, slide := 0.0, at := 0.0
 func seq(notes: Array, step: float, type := "sq", vol := 0.06, ln := 0.15) -> void:
 	for i in notes.size(): tone(notes[i], ln, type, vol, 0, i * step)
 
+func want(name: String) -> bool: return OS.get_cmdline_user_args().is_empty() or name in OS.get_cmdline_user_args()
 func save(name: String, gain := 4.0) -> void:
+	if not want(name): buf = PackedFloat32Array(); return
 	var b := PackedByteArray(); b.resize(buf.size() * 2)
 	for i in buf.size(): b.encode_s16(i * 2, int(clampf(buf[i] * gain, -0.98, 0.98) * 32767))
 	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = R; w.data = b
@@ -34,6 +37,7 @@ func save(name: String, gain := 4.0) -> void:
 func midi(m: float) -> float: return 440.0 * pow(2.0, (m - 69.0) / 12.0)
 
 func song(name: String, bpm: float, mel: Array, bass: Array, minor: bool) -> void:
+	if not want(name): return
 	var st := 60.0 / bpm / 2.0
 	for rep in 2:
 		for i in 32:
@@ -79,6 +83,9 @@ func _init() -> void:
 	tone(200, 0.35, "saw", 0.05, -120); tone(200, 0.3, "noise", 0.025); save("fire")
 	tone(110, 0.6, "saw", 0.08, -50); save("roar")
 	tone(300, 0.1, "sq", 0.08, -200); save("dhit")
+	tone(1800, 0.06, "sq", 0.04, -900); tone(420, 0.05, "tri", 0.05, -120); save("clank")
+	tone(900, 0.05, "sq", 0.03, 800); tone(160, 0.12, "sq", 0.06, -80); tone(200, 0.1, "noise", 0.03); save("crack")
+	tone(660, 0.08, "sq", 0.05, 500); tone(990, 0.1, "tri", 0.05, 400, 0.05); save("double")
 	tone(90, 0.9, "saw", 0.12, -60); tone(60, 1.2, "tri", 0.15, -30, 0.1); tone(90, 0.8, "noise", 0.06); save("boom")
 	seq([523, 659, 784, 1047], 0.07, "sq", 0.05, 0.12); save("heart")
 	seq([523, 659, 784, 1047, 784, 1047, 1319], 0.11, "sq", 0.05, 0.16); save("clear")
@@ -86,4 +93,8 @@ func _init() -> void:
 	seq([659, 784, 1047, 1319], 0.08, "sq", 0.05, 0.12); save("start")
 	song("music_main", 150, [72,0,76,79, 77,76,74,0, 72,74,76,72, 74,0,67,0, 72,0,76,79, 81,79,77,76, 74,76,77,74, 72,0,0,0], [48,53,48,55,48,53,55,48], false)
 	song("music_boss", 170, [69,0,72,76, 75,0,72,0, 69,72,71,69, 68,0,64,0, 69,0,72,76, 77,76,74,72, 71,72,74,71, 69,0,64,0], [45,45,41,40,45,45,41,40], true)
+	# melodiile din povești
+	song("music_calm", 100, [72,0,0,76, 79,0,76,0, 77,0,0,74, 72,0,0,0, 69,0,72,0, 76,0,74,0, 72,0,71,0, 72,0,0,0], [48,45,41,43,48,45,43,48], false)
+	song("music_sad", 88, [69,0,0,72, 71,0,69,0, 67,0,0,64, 65,0,0,0, 64,0,65,0, 67,0,69,0, 71,0,68,0, 69,0,0,0], [45,45,41,41,43,43,40,40], true)
+	song("music_party", 168, [76,79,84,79, 76,79,84,0, 77,81,84,81, 77,0,74,0, 76,79,84,79, 88,86,84,81, 79,81,83,79, 84,0,0,0], [48,48,53,53,55,55,48,48], false)
 	quit()

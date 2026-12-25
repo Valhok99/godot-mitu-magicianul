@@ -1,10 +1,12 @@
 extends Node2D
 ## Pornește jocul: ecrane, taste, cameră. Regulile sunt în sim.gd, desenul în *_view.gd.
 const Sim := preload("res://scripts/sim.gd")
-const TINT := [Color(1, 1, 1), Color(0.97, 1, 1), Color(1, 0.9, 0.88), Color(0.80, 0.76, 1.0)]
+const Themes := preload("res://scripts/themes.gd")
+const Levels := preload("res://scripts/levels.gd")
+const Menus := preload("res://scripts/menus.gd")
 
 var sim := Sim.new()
-var screen := "title"      # title, wardrobe, play, pause
+var screen := "title"      # title, wardrobe, missions, settings, story, path, play, pause
 var time := 0.0            # secunde, pentru animații
 var alpha := 0.0           # cât s-a scurs din pasul curent (0..1)
 var cam_x := 0.0
@@ -13,9 +15,10 @@ var p1_view := "cat"
 var acc_view := {"cat": 0, "pigeon": 0, "frog": 0}
 var keys := {}
 var pressed := {}
-var touch := {"L": false, "R": false, "J": false, "M": false}
+var touch := {"L": false, "R": false, "J": false, "M": false, "P": false}
 var fade := 1.0            # tranziția dintre ecrane
 var shown_level := -1
+var menus := Menus.new()     # setările și misiunile
 @onready var world: Node2D = $World
 @onready var level_view: Node2D = $World/Level
 @onready var front_view: Node2D = $World/Front
@@ -24,24 +27,40 @@ var _shake := Vector2.ZERO
 
 func _ready() -> void:
 	for n in [$Background, $World/Level, $World/Actors, $World/Front, $World/Lights, $HUD/View]: n.m = self
+	menus.m = self; $Story.setup(self); $Light/Rect.material = ShaderMaterial.new(); $Light/Rect.material.shader = preload("res://assets/lumina.gdshader")
+	apply_settings()
 	p1_view = Save.p1_kind; acc_view = Save.acc.duplicate()
 	sim.start(false, Save.p1_kind)
-	# pentru teste: godot --path godot -- --nivel=4 --jucatori=2
+	# pentru teste: godot --path godot -- --nivel=12 --jucatori=2
 	var lv := 0; var two := false
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--nivel="): lv = clampi(int(a.get_slice("=", 1)), 1, 4)
+		if a.begins_with("--nivel="): lv = clampi(int(a.get_slice("=", 1)), 1, Levels.LEVELS.size())
 		if a == "--jucatori=2": two = true
 	if lv > 0: start_game(two, lv - 1)
 	elif two: menu = 1
 
+## setările care țin de ecran
+func apply_settings() -> void:
+	Save.apply(); $Light.visible = Save.opt.lumina != 100; $Light/Rect.material.set_shader_parameter("k", Save.opt.lumina / 100.0)
+
+## din meniu: prima dată începe cu povestea
+func play_game(two: bool) -> void:
+	if Save.story_seen: start_game(two); return
+	Save.story_seen = true; Save.store(); story("intro", two, func(): start_game(two))
+func story(kind: String, two: bool, after: Callable) -> void:
+	screen = "story"; fade = 1.0; pressed.clear(); $Story.start(kind, two, after)
+
 func start_game(two: bool, lv := 0) -> void:
+	sim.difficulty = Save.opt.dificultate
 	sim.start(two, Save.p1_kind, lv); screen = "play"; fade = 1.0; Audio.play("start"); _sync_level()
 
 func _sync_level() -> void:
 	shown_level = sim.level_idx; fade = 1.0
 	level_view.bake(); front_view.bake()
 
-func theme() -> int: return 3 if screen in ["title", "wardrobe"] else sim.level_idx
+func theme() -> int: return 3 if in_menu() else sim.level_idx
+## ecranele care nu arată nivelul
+func in_menu() -> bool: return screen in ["title", "wardrobe", "missions"] or (screen == "settings" and menus.back == "title")
 ## rotunjește la pixelii ecranului, ca mișcarea să fie lină, dar fără tremur
 func snap(v: float) -> float:
 	var s := get_viewport().get_screen_transform().get_scale().x
@@ -99,32 +118,43 @@ func _controls() -> void:
 
 const OK := [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, "tap", "j0_0", "j0_6"]
 
+static func is_fullscreen() -> bool: return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+static func toggle_fullscreen() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
 func _physics_process(_d: float) -> void:
 	if pressed.has(KEY_M): Audio.muted = not Audio.muted
-	if _p([KEY_F11]): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if _p([KEY_F11]): toggle_fullscreen()
 	match screen:
 		"title": _title()
 		"wardrobe": _wardrobe()
+		"settings": menus.settings()
+		"missions": menus.missions()
+		"story", "path": $Story.step()
 		"pause":
-			if _p([KEY_P, KEY_ESCAPE, KEY_ENTER, "tap", "j0_6"]): screen = "play"; Audio.duck(false)
+			if _p([KEY_5, KEY_KP_5, "j0_3"]) or (pressed.has("tap") and absf(get_viewport().get_mouse_position().y - 226) < 14): menus.open_settings("pause")
+			elif _p([KEY_P, KEY_ESCAPE, KEY_ENTER, "tap", "tP", "j0_6"]): screen = "play"; Audio.duck(false)
 		"play": _game()
 	pressed.clear()
 
 func _title() -> void:
 	Audio.music("music_main")
-	if _p([KEY_DOWN, KEY_S, "j0_12"]): menu = (menu + 1) % 3; Audio.play("bump")
-	if _p([KEY_UP, KEY_W, "j0_11"]): menu = (menu + 2) % 3; Audio.play("bump")
-	if _p([KEY_2, KEY_KP_2]): start_game(true)
-	elif _p([KEY_1, KEY_KP_1]): start_game(false)
-	elif _p([KEY_3, KEY_KP_3]): _open_wardrobe()
-	elif pressed.has("tap"): _tap_title()
-	elif _p(OK):
-		if menu == 2: _open_wardrobe()
-		else: start_game(menu == 1)
+	if _p([KEY_DOWN, KEY_S, "j0_12"]): menu = (menu + 1) % 5; Audio.play("bump")
+	if _p([KEY_UP, KEY_W, "j0_11"]): menu = (menu + 4) % 5; Audio.play("bump")
+	for i in 5: if _p([KEY_1 + i, KEY_KP_1 + i]): menu = i; _choose(); return
+	if pressed.has("tap"): _tap_title()
+	elif _p(OK): _choose()
+func _choose() -> void:
+	match menu:
+		0, 1: play_game(menu == 1)
+		2: _open_wardrobe()
+		3: menus.open_missions()
+		4: menus.open_settings("title")
+const MENU_Y := 130.0
+const MENU_DY := 20.0
 func _tap_title() -> void:
 	var y := get_viewport().get_mouse_position().y
-	for i in 3: if absf(y - (160 + i * 20)) < 10: menu = i; if i == 2: _open_wardrobe() 
-	if screen == "title": start_game(menu == 1)
+	var i := floori((y - MENU_Y + 3) / MENU_DY)
+	if i >= 0 and i < 5: menu = i; _choose()
 func _open_wardrobe() -> void:
 	screen = "wardrobe"; fade = 1.0; acc_view = Save.acc.duplicate(); p1_view = Save.p1_kind; Audio.play("coin")
 
@@ -154,24 +184,36 @@ func _game() -> void:
 	if sim.state in ["over", "win"]:
 		if _p(OK): screen = "title"; fade = 1.0; sim.start(false, Save.p1_kind)
 		sim.frame += 1; return
-	if sim.state == "play" and sim.super_t == 0 and _p([KEY_P, KEY_ESCAPE, "j0_6"]): screen = "pause"; Audio.duck(true); return
+	if sim.state == "play" and sim.super_t == 0 and _p([KEY_P, KEY_ESCAPE, "tP", "j0_6"]): screen = "pause"; Audio.duck(true); return
 	_controls()
+	var was: String = sim.state
 	sim.step()
+	if sim.state == "win": # întâi povestea de final, apoi premiile
+		Save.bank_score(sim.score); Missions.reach("scor", sim.score); Missions.world_saved(sim); sim.sfx.clear(); Audio.music("")
+		story("outro", sim.two, func(): screen = "play"; fade = 1.0; Audio.music(""); Audio.play("clear")); return
 	for s in sim.sfx: Audio.play(s)
 	sim.sfx.clear()
-	if sim.level_idx != shown_level: _sync_level()
-	if sim.state in ["over", "win"]: Save.bank_score(sim.score); Audio.music("")
+	for e in sim.events: Missions.add(e)
+	sim.events.clear()
+	if sim.state == "clear" and was != "clear": Missions.level_cleared(sim)
+	if sim.frame % 15 == 0 or sim.state == "over": Missions.reach("scor", sim.score)
+	if sim.level_idx != shown_level:
+		var from := shown_level; _sync_level()
+		if sim.level_idx > from and from in [3, 7]: screen = "path"; $Story.start_path(from, sim.two, func(): screen = "play"; fade = 1.0)
+	if sim.state == "over": Save.bank_score(sim.score); Audio.music("")
 	else: Audio.music("music_boss" if sim.dragon else "music_main")
 	var k := minf(sim.shake, 16) * 0.22
-	_shake = Vector2(randf_range(-k, k), randf_range(-k, k)) if sim.shake > 0 else Vector2.ZERO
+	_shake = Vector2(randf_range(-k, k), randf_range(-k, k)) if sim.shake > 0 and Save.opt.tremur else Vector2.ZERO
 
 func _process(d: float) -> void:
-	if screen != "pause" and not (screen == "play" and sim.super_t > 0): time += d
+	var frozen := screen == "pause" or (screen == "settings" and menus.back == "pause")
+	if not frozen and not (screen == "play" and sim.super_t > 0): time += d
 	alpha = Engine.get_physics_interpolation_fraction()
-	if screen == "pause" or (screen == "play" and (sim.super_t > 0 or sim.state in ["over", "win"])): alpha = 1.0
+	if frozen or (screen == "play" and (sim.super_t > 0 or sim.state in ["over", "win"])): alpha = 1.0
 	fade = maxf(0.0, fade - d * 2.4)
-	if screen in ["title", "wardrobe"]: cam_x = time * 34
+	if in_menu(): cam_x = time * 34
 	else: cam_x = snap(lerpf(sim.ocam, sim.cam, alpha) * 2 + _shake.x)
-	world.position = Vector2(-cam_x, snap(8 + _shake.y)) if screen in ["play", "pause"] else Vector2.ZERO
-	var tint: Color = TINT[theme()]
+	var tale := screen in ["story", "path"]; world.visible = not tale; $Background.visible = not tale; $Story.visible = tale
+	world.position = Vector2.ZERO if in_menu() else Vector2(-cam_x, snap(8 + _shake.y))
+	var tint: Color = Themes.of(theme()).tint
 	level_view.modulate = tint; $World/Actors.modulate = tint.lerp(Color.WHITE, 0.45); front_view.modulate = tint
