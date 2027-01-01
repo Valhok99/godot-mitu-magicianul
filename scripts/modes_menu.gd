@@ -48,7 +48,7 @@ func race_menu() -> void:
 	elif m._p([KEY_2, KEY_KP_2]): race_pick = 1; race_go(true)
 	elif m.pressed.has("tap"):
 		if q.y > 320: _title(3)
-		elif q.y > 66 and q.y < 104 and absf(q.x - 320) < 190: _daily(q.x > 320)
+		elif q.y > 66 and q.y < 104 and absf(q.x - 320) < 204: _daily(q.x > 320)
 		else: for i in 2: if absf(q.y - RACE_Y[i]) < 18 and absf(q.x - 320) < 200: race_pick = i; race_go(i == 1)
 	elif m._p(m.OK): race_go(race_pick == 1)
 static func day_text(d: String) -> String: var p := d.split("-"); return "%d.%02d" % [int(p[2]), int(p[1])] if p.size() > 2 else d
@@ -57,8 +57,8 @@ func draw_race_menu(h) -> void:
 	var today: String = Sim.today()
 	Txt.draw(h, Lang.join(["CURSA ZILEI", " ", day_text(today)]) if daily else "CURSA NESFÂRȘITĂ", 320, 28, 4, GOLD, 1, DEEP, Color("fff0a0"))
 	for i in 2:
-		var on := daily == (i == 1); var x := 134 + i * 188; h.box(x, 74, 184, 26, GOLD if on else INK); if not on: h.box(x + 2, 76, 180, 22, PURPLE)
-		Txt.draw(h, ["LA ÎNTÂMPLARE", "CURSA ZILEI"][i], x + 92, 80, 2, PURPLE if on else LILAC, 1, NONE if on else INK)
+		var on := daily == (i == 1); var x := 117 + i * 205; h.box(x, 74, 201, 26, GOLD if on else INK); if not on: h.box(x + 2, 76, 197, 22, PURPLE)
+		Txt.draw(h, ["LA ÎNTÂMPLARE", "CURSA ZILEI"][i], x + 100, 80, 2, PURPLE if on else LILAC, 1, NONE if on else INK)
 	Txt.draw(h, Lang.join(["RECORD AZI ", m.sim.day_record(today, race_pick == 1), " M"] if daily else ["RECORD ", Save.race_best, " M"]), 320, 112, 2, GREEN, 1)
 	Txt.draw(h, "ACELAȘI DRUM PENTRU TOȚI, PÂNĂ LA MIEZUL NOPȚII" if daily else "ALERGI SINGUR, TOT MAI REPEDE. SARI PESTE OBSTACOLE!", 320, 138, 1, Color.WHITE, 1)
 	Txt.draw(h, "< FRÂNEZI   > GRĂBEȘTI", 320, 156, 1, LILAC, 1)

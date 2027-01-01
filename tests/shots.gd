@@ -56,6 +56,49 @@ func run() -> void:
 		m.sim.players[0].kind = "frog"; m.sim.start_super(m.sim.players[0]); await wait(32); await shot("super_broscoi")
 	if want("dragon"):
 		m.start_game(false, 3); m.sim.banner = 0; m.sim.players[0].x = 150; await wait(140); await shot("dragon1"); m.sim.dragon.hp = 10; await wait(95); await shot("dragon2"); m.sim.hit_dragon(20); await wait(40); await shot("dragon3")
+	if want("moduri_it"): save.opt.limba = 2; m.apply_settings()
+	if want("moduri") or want("moduri_it"):
+		var ms = root.get_node("Missions")
+		await shot("a_title"); m.menu = 6; await wait(3); await shot("a_title2")
+		ms.count = {"niveluri": 10}; save.cards.append_array([0, 2, 5, 9, 12, 15]); save.stars.merge({0: 7, 1: 3, 2: 5}); save.bank = 5200
+		m._open_wardrobe(); m.acc_view = {"cat": 13, "pigeon": 10, "frog": 1}; await wait(40); await shot("b_ward")
+		m.screens.open_map(true); await wait(45); await shot("c_map"); await wait(60); await shot("c_map2"); m.screens.sel = 3; await wait(25); await shot("c_map3"); m.screens.two = false; await wait(100); await shot("c_map4")
+		m.screens.open_album(5); await wait(4); await shot("d_album"); m.screens.show_card(9, "play", true); await wait(40); await shot("d_card")
+		m.modes.open_race(); await wait(45); await shot("e_race"); m.modes.daily = true; m.modes.race_pick = 1; await wait(3); await shot("e_race2")
+		m.modes.race_go(true); await wait(90); await shot("e_go"); m.sim.players[0].inv = 99999; m.sim.players[1].inv = 99999; await wait(200); await shot("e_go2"); m.sim.state = "over"; m.sim.race.is_new = true; await wait(40); await shot("e_over")
+		m.modes.open_duel(); await wait(45); await shot("f_duel")
+		for k in 3:
+			m.modes.duel_go(k); await wait(45); await shot("f%d_ready" % k); m.sim.duel.ready = [true, true]; m.sim.duel.wait = 60; await wait(5); await shot("f%d_go" % k); await wait(220); await shot("f%d_play" % k)
+		m.sim.duel_end(0); m.sim.duel.list = [0, 1, 2]; m.sim.duel.i = 2; await wait(90); await shot("f_end"); m.sim.duel.won = [2, 1]; m.sim.state = "duelWin"; m.sim.duel.res.t = 0; await wait(90); await shot("f_win")
+		m.start_game(false, 2); m.sim.banner = 0; await wait(40); m.screen = "pause"; await wait(3); await shot("g_pause"); m.screen = "play"
+		m.sim.state = "clear"; m.sim.timer = 170; m.sim.raise_stars(); await wait(80); await shot("g_clear")
+		m.menus.open_settings("title"); await wait(40); await shot("g_set")
+	if want("sfinx"):
+		m.start_game(false, 15); m.sim.banner = 0; var p = m.sim.players[0]; var d = m.sim.dragon; p.inv = 99999; p.x = d.x - 150; p.y = 100; m.sim.cam = p.x - 120; await wait(10); await shot("sfinx0"); d.active = true; await wait(50); await shot("sfinx1")
+		for s in [["waves", 40], ["sand", 45], ["sand", 90], ["scarab", 80]]: d.geysers = []; d.mode = "cast"; d.mode_t = 30; d.spell = s[0]; await wait(s[1]); await shot("sfinx_%s%d" % s)
+		for k in 3:
+			d.geysers = []; d.ask = {}; d.wrong = []; m.sim.start_riddle(d); await wait(15); await shot("sfinx_r%d" % k); await wait(75); await shot("sfinx_r%db" % k)
+			if k == 0: m.sim.end_riddle(d, d.riddle.tabs[[1, 2, 3].find(d.ask.order.find(2) + 1)]); await wait(20); await shot("sfinx_gresit"); d.cd = 999; d.mode = "walk"; m.sim.start_riddle(d); await wait(50); await shot("sfinx_r0c")
+			m.sim.end_riddle(d, d.riddle.tabs.filter(func(b): return b.a == 1)[0]); await wait(30); await shot("sfinx_ametit%d" % k)
+		m.sim.hit_dragon(999); await wait(60); await shot("sfinx8"); await wait(100); await shot("sfinx9")
+	if want("plimbari"):
+		for l in [5, 10, 12]:
+			m.start_game(l != 12, l); m.sim.banner = 0; for p in m.sim.players: p.x = m.sim.ride.at + 4; p.y = 100; p.inv = 99999
+			await wait(50); await shot("plimbare%d_0" % l)
+			for k in 5: await wait(140); await shot("plimbare%d_%d" % [l, k + 1])
+	if want("avalansa"):
+		m.start_game(true, 6); m.sim.banner = 0; var S2 = m.sim; for p in S2.players: p.x = S2.aval.at - 30 + p.slot * 12; p.y = 90; p.inv = 99999
+		S2.cam = S2.aval.at - 200; await wait(20); await shot("aval0"); for p in S2.players: p.x = S2.aval.at + 20 + p.slot * 20
+		await wait(40); await shot("aval1"); for k in 4: await wait(50); await shot("aval%d" % (k + 2))
+	if want("doi"):
+		for l in [0, 1, 2, 4, 12]:
+			m.start_game(true, l); m.sim.banner = 0; m.sim.enemies.clear(); var r = m.sim.duo[0]; for p in m.sim.players: p.x = (r.x0 + 2 + p.slot * 2) * 16; p.y = 60; p.inv = 9999
+			m.sim.cam = r.x0 * 16 - 60; await wait(60); await shot("doi%d" % l)
+	if want("secret"):
+		for l in [1, 6, 9, 13]:
+			m.start_game(l == 1, l); m.sim.banner = 0; m.sim.enemies.clear(); var D = m.sim.door; for p in m.sim.players: p.x = D.x - 50; p.y = D.y - 20; p.inv = 9999
+			m.sim.cam = maxf(0, D.x - 160); await wait(30); await shot("usa%d_0" % l); D.open = 1; await wait(40); await shot("usa%d_1" % l); m.sim.enter_secret(); await wait(40); await shot("usa%d_2" % l)
+			m.sim._take_card(); await wait(50); await shot("usa%d_3" % l); m.screen = "play"; m.sim.state = "play"
 	# plimbare prin tot nivelul: godot ... -- <folder> tur5
 	for lv in 16:
 		if not "tur%d" % (lv + 1) in only: continue
