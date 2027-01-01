@@ -23,7 +23,7 @@ static func build() -> void:
 
 # ---------------------------------------------------------------- dale
 ## nm = "" pentru lumea cu iarbă; restul lumilor au alt pământ (D) și alt strat de sus (GR)
-static func tiles(nm := "", dirt := ["6e3c2c", "8f5236", "ad6a42", "c9854f", "e0a468"], top := ["2a6b40", "3c9448", "5cbf4e", "8fe066", "c8f58a"]) -> void:
+static func tiles(nm := "", dirt := ["6e3c2c", "8f5236", "ad6a42", "c9854f", "e0a468"], top := ["2a6b40", "3c9448", "5cbf4e", "8fe066", "c8f58a"], stone := ["453c63", "7a7098", "9b91b8", "b9b0d2", "dcd6ec"]) -> void:
 	var im := img(32 * 6, 32 * 5)
 	var D := col(dirt)
 	var GR := col(top)
@@ -52,7 +52,7 @@ static func tiles(nm := "", dirt := ["6e3c2c", "8f5236", "ad6a42", "c9854f", "e0
 						elif y >= w - 4 or hs(x, y + v * 13) % 6 == 0: c = GR[1]
 						setp(im, ox + x, oy + y, c)
 	# piatră de castel
-	var S := col(["453c63", "7a7098", "9b91b8", "b9b0d2", "dcd6ec"])
+	var S := col(stone)
 	for v in 4:
 		var ox := v * 32; var oy := 64
 		im.fill_rect(Rect2i(ox, oy, 32, 32), S[0])

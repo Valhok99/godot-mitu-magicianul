@@ -34,7 +34,9 @@ func play(n: String) -> void:
 			p.pitch_scale = randf_range(0.96, 1.04) if n in ["coin", "stomp", "step", "petal", "buzz", "feather", "magic", "poof", "ribbit"] else 1.0
 			p.volume_db = _db; p.play(); return
 
-func music(n: String) -> void:
+## speed: cursa și duelul grăbesc muzica de petrecere
+func music(n: String, speed := 1.0) -> void:
+	_music.pitch_scale = speed
 	if n == _song: return
 	_song = n
 	if n == "": _music.stop(); return
