@@ -80,6 +80,7 @@ func raise_stars() -> void:
 	var now := 1 | (2 if coins_left() == 0 else 0) | (0 if was_hit else 4)
 	stars[level_idx] = int(stars.get(level_idx, 0)) | now; star_run = {now = now, all = stars[level_idx], t = 0}
 const STAR_AT := [24, 46, 68]  # pasul la care apare fiecare stea pe ecranul de final
+const STAR_NAMES := ["TERMINAT", "TOATE MONEDELE", "FĂRĂ LOVITURI"]
 func _tick_stars() -> void:
 	star_run.t += 1; var k := STAR_AT.find(star_run.t)
 	if k >= 0 and star_run.all & (1 << k): sfx.append("star%d" % (k + 1))

@@ -5,6 +5,8 @@ const Sp := preload("res://scripts/sprites.gd")
 const Sim := preload("res://scripts/sim.gd")
 const Menus := preload("res://scripts/menus.gd")
 const Lang := preload("res://scripts/lang.gd")
+const Modes := preload("res://scripts/mode_art.gd")
+const Riddles := preload("res://scripts/riddles.gd")
 const Levels := preload("res://scripts/levels.gd")
 const GOLD := Color("ffd93d")
 const LILAC := Color("c9b8e8")
@@ -21,7 +23,10 @@ var shown_score = 0.0
 var fingers = {}
 var toast = {}         # mesajul „misiune îndeplinită”
 var candy: Texture2D = preload("res://assets/sprites/bomboane.png")
-const PADS := {"L": Vector2(52, 306), "R": Vector2(122, 306), "M": Vector2(520, 306), "J": Vector2(590, 290), "P": Vector2(612, 62)}
+const PADS := {"L": Vector2(52, 306), "R": Vector2(122, 306), "M": Vector2(520, 306), "J": Vector2(590, 290), "P": Vector2(612, 74)}
+## în doi: Mițu în stânga, Gugu în dreapta
+const PADS2 := {"L": Vector2(34, 320), "R": Vector2(98, 320), "M": Vector2(168, 326), "J": Vector2(232, 312), "L2": Vector2(606 - 64, 320), "R2": Vector2(606, 320), "M2": Vector2(472, 326), "J2": Vector2(408, 312), "P": Vector2(320, 74)}
+func pads() -> Dictionary: return PADS2 if m.sim.two else PADS
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 func _process(d: float) -> void:
@@ -39,9 +44,10 @@ func _input(e: InputEvent) -> void:
 		else: fingers.erase(e.index)
 	elif e is InputEventScreenDrag: fingers[e.index] = e.position
 	else: return
-	for k in PADS:
+	var P := pads()
+	for k in m.touch:
 		var on = false
-		for f in fingers.values(): if f.distance_to(PADS[k]) < (24 if k == "P" else 44): on = true
+		if P.has(k): for f in fingers.values(): if f.distance_to(P[k]) < (24 if k == "P" else (36 if m.sim.two else 44)): on = true
 		m.set_touch(k, on)
 
 func box(x: float, y: float, w: float, h: float, c: Color) -> void: draw_rect(Rect2(roundf(x), roundf(y), roundf(w), roundf(h)), c)
@@ -60,32 +66,62 @@ func _draw() -> void:
 		"wardrobe": _wardrobe()
 		"missions": m.menus.draw_missions(self)
 		"story", "path": pass
+		"map": m.screens.draw_map(self)
+		"album": m.screens.draw_album(self)
+		"card": m.screens.draw_card(self)
+		"raceMenu": m.modes.draw_race_menu(self)
+		"duelMenu": m.modes.draw_duel_menu(self)
 		"settings":
 			if m.menus.back == "pause": _hud()
 			m.menus.draw_settings(self)
 		_:
-			_hud(); _states()
+			if m.sim.duel:
+				_flash()
+				if m.sim.state == "duelWin": m.modes.draw_duel_win(self)
+				else: m.modes.draw_duel_hud(self)
+				if m.sim.super_t > 0: _super(m.sim)
+			else: _hud()
+			_states()
 	if DisplayServer.is_touchscreen_available() and m.screen == "play" and m.sim.state == "play": _pads()
-	if Audio.muted: Txt.draw(self, "SUNET OPRIT", 632, 34, 1, GOLD, 2)
+	if Audio.muted: Txt.draw(self, "SUNET OPRIT", 632, 66 if m.screen == "title" else 52, 1, GOLD, 2)
 	if not toast.is_empty() and m.screen in ["play", "path"]: _toast()
+	if m.pad_note: var w := Txt.width(m.pad_note.s, 1) + 28; box(320 - w / 2, 322, w, 24, Color(0.12, 0.08, 0.2, 0.92)); box(320 - w / 2, 322, w, 2, MINT); Txt.draw(self, m.pad_note.s, 320, 331, 1, Color.WHITE, 1)
 	if m.fade > 0: # cortină care se deschide din mijloc
 		var h: float = 180 * m.fade * m.fade; box(0, 0, 640, h, Color("1e1530")); box(0, 360 - h, 640, h + 1, Color("1e1530"))
 
 func _pads() -> void:
-	for k in PADS:
-		var on: bool = m.touch[k]; var c: Vector2 = PADS[k]; var r = 30.0
+	var P := pads()
+	for k0 in P:
+		var k: String = k0[0]; var on: bool = m.touch[k0]; var c: Vector2 = P[k0]; var r = 27.0 if m.sim.two else 30.0
 		if k == "P": draw_circle(c, 13, Color(0.29, 0.16, 0.6, 0.6)); box(c.x - 5, c.y - 5, 3, 10, Color.WHITE); box(c.x + 2, c.y - 5, 3, 10, Color.WHITE); continue
 		draw_circle(c + Vector2(0, 0 if on else 3), r, Color(0.09, 0.06, 0.14, 0.5)); draw_circle(c, r - 3, Color({"L": Color("4b2a9a"), "R": Color("4b2a9a"), "M": Color("ffd93d"), "J": Color("ff7aa2")}[k], 0.85 if on else 0.5))
 		if k == "M": item(2, 0, c.x, c.y)
 		else: Txt.draw(self, {"L": "<", "R": ">", "J": "A"}[k], c.x + 1, c.y - 10, 3, Color.WHITE, 1)
+
+func ground(gy: float, c: Color) -> void:
+	var tiles: Texture2D = m.level_view.tex.tiles; var off: float = fposmod(m.cam_x, 128)
+	for i in 25: draw_texture_rect_region(tiles, Rect2(m.snap(i * 32 - off), gy, 32, 32), Rect2(((i) % 4) * 32, 0, 32, 32), c); draw_texture_rect_region(tiles, Rect2(m.snap(i * 32 - off), gy + 32, 32, 32), Rect2((i % 4) * 32, 32, 32, 32), c.darkened(0.12))
+func confetti() -> void:
+	var C: Array = Sim.SPARK + Sim.PETALS
+	for i in 90:
+		var x = fposmod(i * 71.0 + sin(st * 1.8 + i) * 18, 640); var y = fposmod(i * 47.0 + st * (40 + (i % 5) * 16), 376) - 8; var w = 2 + absf(cos(st * 5 + i)) * 4
+		box(x, y, w, 4, C[i % C.size()])
+## rotița setărilor, sus în dreapta
+const GEAR := Vector2(614, 26)
+func gear(c: Vector2, on: bool) -> void:
+	box(c.x - 20, c.y - 20, 40, 40, GOLD if on else Color("2b1d2e")); box(c.x - 18, c.y - 18, 36, 36, Color("4b2a9a")); box(c.x - 18, c.y - 18, 36, 2, Color("7b4bd6"))
+	var ro: float = st * 1.2 if on else 0.0
+	for p in [[2.0, Color("2b1d2e")], [0.0, Color("fff4e0") if on and blink() else GOLD]]:
+		for i in 8: draw_set_transform(c, ro + i * PI / 4); draw_rect(Rect2(-3 - p[0] / 2, -13 - p[0] / 2, 6 + p[0], 7 + p[0]), p[1])
+		draw_set_transform(Vector2.ZERO); Modes.disc(self, c, 9 + p[0], p[1])
+	Modes.disc(self, c, 5, Color("2b1d2e")); Modes.disc(self, c, 3, Color("4b2a9a"))
 
 # ------------------------------------------------------------ ecranul de start
 func _title() -> void:
 	var t = st; var gy = 306.0
 	glow(320, 60, 230, Color(0.55, 0.35, 1, 0.3))
 	# pământ cu iarbă
-	var tiles: Texture2D = m.level_view.tex.tiles; var off: float = fposmod(m.cam_x, 128)
-	for i in 25: draw_texture_rect_region(tiles, Rect2(m.snap(i * 32 - off), gy, 32, 32), Rect2(((i) % 4) * 32, 0, 32, 32), Color(0.72, 0.66, 0.95)); draw_texture_rect_region(tiles, Rect2(m.snap(i * 32 - off), gy + 32, 32, 32), Rect2((i % 4) * 32, 32, 32, 32), Color(0.6, 0.54, 0.85))
+	ground(gy, Color(0.72, 0.66, 0.95))
 	var word = "MIȚU"; var sc = 7.0
 	for i in 4:
 		var y = 12 + sin(t * 2.2 + i * 0.6) * 4; var x = 320 - Txt.width(word, sc) / 2 + i * 6 * sc
@@ -94,22 +130,25 @@ func _title() -> void:
 	Txt.draw(self, "MAGICIANUL", 320, 90, 3, Color.WHITE, 1, DEEP, Color("e6d8ff"))
 	for i in 7:
 		var a = t * 0.9 + i * 0.9; item(2, int(t * 10 + i) % 6, 320 + cos(a) * 170, 70 + sin(a * 1.0) * 44, Color(1, 1, 1, 0.35 + 0.45 * absf(sin(t * 2 + i))), 0.6 + 0.2 * sin(a))
-	var opts = ["1 JUCĂTOR", Lang.join(["2 JUCĂTORI:", " ", Save.NAMES[Save.p1_kind], " + GUGU"]), "PERSONAJE ȘI ACCESORII", "CATALOG DE MISIUNI", "SETĂRI"]
-	for i in 5:
+	var me: String = Save.NAMES[Save.p1_kind]
+	var opts = ["1 JUCĂTOR", Lang.join(["2 JUCĂTORI:", " ", me, " + GUGU"]), Lang.join([me, " ", "CONTRA", " GUGU"]), "CURSA NESFÂRȘITĂ", "PERSONAJE ȘI ACCESORII", "CATALOG DE MISIUNI"]
+	for i in opts.size():
 		var sel: bool = i == m.menu; var y = m.MENU_Y + i * m.MENU_DY
 		if sel:
 			var w = Txt.width(opts[i], 2) / 2 + 16; box(320 - w, y - 3, w * 2, 18, Color(0.36, 0.22, 0.75, 0.75)); box(320 - w, y - 3, w * 2, 1, GOLD); box(320 - w, y + 14, w * 2, 1, GOLD)
 			item(2, int(t * 10) % 6, 320 - w - 12 + sin(t * 6) * 2, y + 6); item(2, int(t * 10) % 6, 320 + w + 12 - sin(t * 6) * 2, y + 6)
 		Txt.draw(self, opts[i], 320, y, 2, GOLD if sel else LILAC, 1)
-		if i == 3 and Missions.waiting() > 0: var x = 320 + Txt.width(opts[i], 2) / 2 + (38 if sel else 14); draw_circle(Vector2(x, y + 5), 8 + sin(t * 6), Color("ff4d6d")); Txt.draw(self, str(Missions.waiting()), x + 1, y, 1, Color.WHITE, 1)
-	Txt.draw(self, Lang.join(["RECORD ", Save.best, "   PUNCTE ", Save.wallet]), 320, 233, 1, GOLD, 1)
+		if i == 5 and Missions.waiting() > 0: var x = 320 + Txt.width(opts[i], 2) / 2 + (38 if sel else 14); draw_circle(Vector2(x, y + 5), 8 + sin(t * 6), Color("ff4d6d")); Txt.draw(self, str(Missions.waiting()), x + 1, y, 1, Color.WHITE, 1)
+	Txt.draw(self, Lang.join(["RECORD ", Save.best]), 10, 10, 2, GOLD); Txt.draw(self, Lang.join(["PUNCTE ", Save.wallet]), 10, 28, 2, GOLD)
+	gear(GEAR, m.menu == 6); if m.menu == 6: Txt.draw(self, "SETĂRI", GEAR.x, 52, 1, GOLD, 1)
 	# personajele merg pe loc, lumea curge
 	var k1: String = Save.p1_kind
 	Sp.draw(self, k1, "walk", t * 12, Vector2(300, gy + 1), 1, Vector2(1, 1) * 1.0, 0, Color.WHITE, Save.acc[k1]); glow(322, gy - 16, 26, Color(1, 0.85, 0.4, 0.35))
 	Sp.draw(self, "pigeon", "walk", t * 12, Vector2(246, gy + 1), 1, Vector2.ONE, 0, Color.WHITE, Save.acc.pigeon)
 	var h = fposmod(t * 1.1, 1.0); var air = h < 0.55
 	Sp.draw(self, "enemy", ("jump" if h < 0.3 else "fall") if air else "idle", t * 8, Vector2(392 + sin(t * 0.5) * 14, gy + 1 - (sin(h / 0.55 * PI) * 22 if air else 0.0)), -1)
-	Txt.draw(self, "ENTER: START   1/2: JUCĂTORI   3: PERSONAJE   4: MISIUNI   5: SETĂRI   M: SUNET", 320, 345, 1, Color("fff4e0"), 1)
+	if DisplayServer.is_touchscreen_available(): Txt.draw(self, "ATINGE O OPȚIUNE", 320, 345, 1, Color("fff4e0"), 1)
+	else: Txt.draw(self, "ENTER START  1/2 JUCĂTORI  3 PERSONAJE  4 SETĂRI  5 MISIUNI", 10, 345, 1, Color("fff4e0")); Txt.draw(self, "6 CURSĂ  7 DUEL", 630, 345, 1, Color("fff4e0"), 2)
 
 # ------------------------------------------------------------ garderoba
 func _wardrobe() -> void:
@@ -135,7 +174,7 @@ func _wardrobe() -> void:
 			Txt.draw(self, a[0], cx, 252, 1 if Lang.t(a[0]).length() > 19 else 2, Color.WHITE, 1)
 			if locked: item(5, 0, cx + 48, 200, Color.WHITE, 2); Txt.draw(self, Lang.join(["BLOCAT: ", a[1], " PUNCTE"]), cx, 274, 1, Color("ff7aa2"), 1)
 			elif Save.acc[k] == i: Txt.draw(self, "PURTAT", cx, 274, 1, Color("9af08a"), 1)
-			for j in Save.ACC[k].size(): box(cx - 34 + j * 14, 290, 8, 8, GOLD if j == i else (Color("b388ff") if Save.unlocked(k, j) else Color("4c3c60")))
+			for j in Save.ACC[k].size(): box(cx - Save.ACC[k].size() * 7 + 3 + j * 14, 290, 8, 8, GOLD if j == i else (Color("b388ff") if Save.unlocked(k, j) else Color("4c3c60")))
 		Txt.draw(self, "< > ACCESORIU" if side else "A D ACCESORIU   W S PERSONAJ", cx, 306, 1, LILAC, 1)
 	Txt.draw(self, "ENTER: GATA", 320, 336, 2, Color("fff4e0"), 1)
 
@@ -170,34 +209,86 @@ func _hud() -> void:
 			if out: Txt.draw(self, "AFARĂ", hx - 6, y - 6, 2, Color("ff7aa2"))
 			else: _hearts(hx, y, s.lives[k]); _sweet(hx + 6 + maxi(3, s.lives[k]) * 18, y, k)
 	item(0, int(st * 12) % 12 if coin_pop > 0 else 0, 18, cy, Color.WHITE, 1 + coin_pop * 0.4); Txt.draw(self, "X%d" % s.coin_count, 32, cy - 6, 2)
-	Txt.draw(self, Lang.join(["NIVEL ", s.level_idx + 1]), 320, 10, 2, Color.WHITE, 1)
+	if s.race: m.modes.draw_race_hud(self)
+	else:
+		Txt.draw(self, "CAMERĂ SECRETĂ" if s.secret else Lang.join(["NIVEL ", s.level_idx + 1]), 320, 10, 2, Color.WHITE, 1); _stars_hud(s)
+		if s.duo.size() and s.banner <= 0 and s.state == "play":
+			var hint: String = s.duo_hint(); if hint != "": var w := Txt.width(hint, 1) + 20; box(320 - w / 2, 66, w, 20, Color(0.17, 0.11, 0.18, 0.78)); Txt.draw(self, hint, 320, 73, 1, Color("fff6b0"), 1)
+	_ways(s)
 	Txt.draw(self, Lang.t("SCOR ") + "%06d" % roundi(shown_score), 630, 10, 2, Color.WHITE, 2)
 	if s.dragon and s.dragon.active and not s.dragon.dead:
-		var d = s.dragon; var w = 220.0; Txt.draw(self, {"dragon": "DRAGONUL", "troll": "TROLUL", "lion": "LEUL CHINEZESC"}[d.kind], 320, 32, 1, Color("ff8a70"), 1)
+		var d = s.dragon; var w = 220.0; Txt.draw(self, {"dragon": "DRAGONUL", "troll": "TROLUL", "lion": "LEUL CHINEZESC", "sphinx": "SFINXUL"}[d.kind], 320, 32, 1, Color("ff8a70"), 1)
 		box(320 - w / 2 - 3, 44, w + 6, 12, Color("2b1d2e")); box(320 - w / 2 - 1, 46, w + 2, 8, Color("5e2a3a"))
 		var f: float = w * d.hp / d.max_hp; box(320 - w / 2, 47, f, 6, Color("ff4d4d") if d.flash == 0 else Color.WHITE); box(320 - w / 2, 47, f, 2, Color("ffa08a"))
 		if d.shield > 0: # scutul se sparge primul
 			var g: float = w * d.shield / d.max_shield; box(320 - w / 2 - 3, 58, w + 6, 9, Color("2b1d2e")); box(320 - w / 2, 60, w, 5, Color("2a3a5e")); box(320 - w / 2, 60, g, 5, Color("5ca8f0") if d.flash == 0 else Color.WHITE); box(320 - w / 2, 60, g, 1, Color("b8e0ff")); Txt.draw(self, "SCUT", 320 - w / 2 - 10, 59, 1, Color("8fd3ff"), 2)
+		if d.kind == "sphinx": # unde urmează câte o ghicitoare
+			for i in range(1, 4): box(320 - w / 2 + roundf(w * i / 4.0) - 1, 44, 2, 12, Color("8fd3ff") if i <= 3 - d.asks else Color("5e5478"))
+			if not d.riddle.is_empty(): _riddle(d.riddle)
+
+## pergamentul Sfinxului: întrebarea se scrie singură, iar bara arată cât timp mai e
+func _riddle(r: Dictionary) -> void:
+	var q: String = Riddles.LIST[r.q][Lang.lang][0]; var lines := [q]; var sc := 2.0
+	if Txt.width(q, sc) > 600: var c := q.rfind(" ", q.length() / 2); lines = [q.substr(0, c), q.substr(c + 1)]; sc = 2.0 if lines.all(func(l): return Txt.width(l, 2) < 600) else 1.0
+	box(12, 62, 616, 72, Color("2b1d2e")); box(16, 64, 608, 68, Color("f2dca8")); box(16, 64, 608, 2, Color("fff0c8")); for x in [16, 614]: box(x, 64, 10, 68, Color("d9b06a")); box(x + 2, 64, 2, 68, Color("f0d090"))
+	var left: float = r.t * 1.4; var y := 70.0 if lines.size() > 1 else 79.0
+	for l in lines: Txt.draw(self, l.substr(0, maxi(0, int(left))), 320 - Txt.width(l, sc) / 2, y, sc, Color("4a2a1a"), 0, Color(0, 0, 0, 0)); left -= l.length(); y += 19
+	Txt.draw(self, "SARI CU CAPUL ÎN RĂSPUNSUL BUN", 320, 111, 1, Color("a83a2a"), 1, Color(0, 0, 0, 0))
+	box(32, 124, 576, 4, Color("c8a060")); box(32, 124, 576.0 * maxf(0, r.left) / r.time, 4, Color("ff4d4d") if r.left < 300 and fposmod(st, 0.33) < 0.17 else Color("2fa38a"))
+## sus în dreapta: steaua „fără lovituri” și steaua monedelor
+func _stars_hud(s) -> void:
+	var all: bool = s.coins_left() == 0; var n := "%d/%d" % [s.lvl_coins - s.coins_left(), s.lvl_coins]; var x := 628 - Txt.width(n, 1)
+	box(x - 80, 27, 640 - x + 76, 22, Color(0.12, 0.08, 0.2, 0.8)); item(1, 0, x - 66, 38, Color.WHITE, 0.8); m.screens.star(self, x - 48, 38, not s.was_hit); item(0, 0, x - 28, 38, Color.WHITE, 0.8); m.screens.star(self, x - 10, 38, all); Txt.draw(self, n, 630, 35, 1, GOLD if all else Color.WHITE, 2)
+## bara de jos: cât mai e din drum (chase = de unde vine urmăritorul)
+func _way(part: Callable, chase) -> void:
+	var at := func(v: float) -> float: return 220 + roundf(clampf(part.call(v), 0, 1) * 200)
+	box(216, 340, 210, 10, Color("2b1d2e")); box(220, 342, 202, 6, Color("5e5478")); if chase != null: box(220, 342, at.call(chase) - 218, 6, Color.WHITE)
+	for p in m.sim.players: box(at.call(p.x) - 3, 337, 7, 16, Color("2b1d2e")); box(at.call(p.x) - 2, 338, 5, 14, MINT if p.slot else GOLD)
+	for i in 7: box(428 - i, 334 + i, 2 + i * 2, 1, Color("d94141")); box(422, 341, 14, 10, Color("a0623a")); box(427, 345, 4, 6, Color("2b1d2e"))
+func _ways(s) -> void:
+	if s.secret or s.state != "play" or s.super_t > 0: return
+	var a = s.aval
+	if a and a.mode == "run":
+		if a.t < 100: if int(a.t) % 16 < 11: Txt.draw(self, "AVALANȘĂ!", 320, 72, 5, GOLD, 1, Color("a3283a"), Color("fff0a0"))
+		if a.t < 100: Txt.draw(self, "FUGIȚI SPRE CABANĂ!" if s.two else "FUGI SPRE CABANĂ!", 320, 120, 2, GOLD, 1)
+		_way(func(v): return (v - a.at) / (a.end - a.at), a.x)
+	var r = s.ride
+	if r and r.mode == "run":
+		if r.t < 130: if int(r.t) % 16 < 12: Txt.draw(self, r.def.title, 320, 72, 4, GOLD, 1, DEEP, Color("fff0a0"))
+		if r.t < 130: Txt.draw(self, r.def.tip, 320, 108, 1, Color.WHITE, 1)
+		_way(func(v): return (v - r.at) / (r.end - r.at), null)
+	elif r and r.mode == "done" and r.back > 8: Txt.draw(self, "ȚINE APĂSAT ȘI TE ÎNTORCI LA PLECARE", 320, 84, 1, GOLD, 1)
+func _flash() -> void: if m.sim.flash_t > 0 and Save.opt.tremur: box(0, 0, 640, 360, Color(0.9, 0.95, 1, 0.1 * m.sim.flash_t))
 
 func _states() -> void:
 	var s = m.sim
-	if s.flash_t > 0 and Save.opt.tremur: box(0, 0, 640, 360, Color(0.9, 0.95, 1, 0.1 * s.flash_t))
-	if s.super_t > 0: _super(s); return
+	if not s.duel: _flash()
+	if s.super_t > 0 and not s.duel: _super(s); return
 	if m.screen == "pause":
-		box(0, 0, 640, 360, Color(0.1, 0.06, 0.2, 0.4)); panel(124, 120); Txt.draw(self, "PAUZĂ", 320, 138, 5, Color.WHITE, 1, DEEP, LILAC); Txt.draw(self, "P PENTRU A CONTINUA", 320, 200, 1, GOLD, 1); Txt.draw(self, "5: SETĂRI", 320, 220, 2, LILAC, 1); _keys(262); return
-	if s.level_idx == 0 and s.frame < 720 and s.state == "play": _keys(345, minf(1, (720 - s.frame) / 60.0))
-	if s.state == "play" and s.banner > 0:
+		box(0, 0, 640, 360, Color(0.1, 0.06, 0.2, 0.4)); panel(112, 180); Txt.draw(self, "PAUZĂ", 320, 124, 5, Color.WHITE, 1, DEEP, LILAC); Txt.draw(self, "P PENTRU A CONTINUA", 320, 178, 1, GOLD, 1); 
+		gear(Vector2(262, 210), false); Txt.draw(self, "SETĂRI" if DisplayServer.is_touchscreen_available() else "4 SETĂRI", 294, 204, 2, LILAC)
+		var w := ["HARTA LUMII", "5 HARTA LUMII"] if not (s.race or s.duel) else (["TERMINĂ CURSA", "5 TERMINĂ CURSA"] if s.race else ["TERMINĂ DUELUL", "5 TERMINĂ DUELUL"])
+		box(208, 236, 224, 26, Color("2b1d2e")); box(210, 238, 220, 22, Color("4b2a9a")); box(210, 238, 220, 2, Color("7b4bd6")); Txt.draw(self, w[0 if DisplayServer.is_touchscreen_available() else 1], 320, 243, 2, GOLD, 1); _keys(280); return
+	if s.level_idx == 0 and not s.race and not s.duel and s.frame < 720 and s.state == "play": _keys(345, minf(1, (720 - s.frame) / 60.0))
+	if s.state == "play" and s.banner > 0 and not s.race and not s.duel:
 		var k = minf(1, minf((130 - s.banner) / 12.0, s.banner / 12.0)); var h = 78 * k
 		panel(150 - h / 2, h)
 		if k > 0.9: Txt.draw(self, Lang.join(["NIVEL ", s.level_idx + 1]), 320, 122, 4, GOLD, 1, DEEP, Color("fff0a0")); Txt.draw(self, Levels.LEVELS[s.level_idx].name, 320, 162, 2, Color.WHITE, 1)
 	if s.state == "clear":
-		var boss: bool = s.beaten != ""; panel(112, 86)
-		var z = back_out(((170 if not boss else (200 if s.beaten == "dragon" else 220)) - s.timer) / 18.0); Txt.draw(self, "VICTORIE!" if boss else "BRAVO!", 320, 144 - 17 * z, maxf(0.2, 5 * z), GOLD, 1, DEEP, Color("fff0a0"))
-		Txt.draw(self, {"dragon": "DRAGONUL A FOST ÎNVINS", "troll": "TROLUL S-A FĂCUT PIATRĂ", "lion": "LEUL A FOST ÎMBLÂNZIT"}.get(s.beaten, "NIVEL TERMINAT"), 320, 174, 2, Color.WHITE, 1)
-	if s.state == "over":
+		panel(72, 138); var last: bool = s.level_idx == Levels.LEVELS.size() - 1
+		var z = back_out(s.star_run.t / 18.0); Txt.draw(self, "VICTORIE!" if last else "BRAVO!", 320, 100 - 17 * z, maxf(0.2, 5 * z), GOLD, 1, DEEP, Color("fff0a0"))
+		Txt.draw(self, {3: "DRAGONUL A FOST ÎNVINS", 7: "TROLUL S-A FĂCUT PIATRĂ", 11: "LEUL A FOST ÎMBLÂNZIT", 15: "TAINA SFINXULUI E DEZLEGATĂ"}.get(s.level_idx, "NIVEL TERMINAT"), 320, 128, 2, Color.WHITE, 1)
+		for k in 3: # cele trei stele apar pe rând
+			var x := 160.0 + k * 160; var q: float = s.star_run.t + m.alpha - Sim.STAR_AT[k]; var now: bool = s.star_run.now & (1 << k); var on: bool = s.star_run.all & (1 << k) and q >= 0
+			m.screens.star(self, x, 168, false, true)
+			if on: m.screens.star(self, x, 168, true, true, 1 + maxf(0, 1 - q / 10.0)); glow(x, 168, 40, Color(1, 0.85, 0.3, 0.35))
+			if on and q < 24: for i in 6: var u := i * 1.05 + k; var e := 20 + q * 1.4; item(2, int(q / 2 + i) % 6, x + cos(u) * e, 168 + sin(u) * e * 0.6, Color.WHITE, 0.6)
+			Txt.draw(self, Lang.join(["MONEDE ", "%d/%d" % [s.lvl_coins - s.coins_left(), s.lvl_coins]]) if k == 1 and not now else Sim.STAR_NAMES[k], x, 194, 1, Color.WHITE if now else Color("a39bb8"), 1)
+	if s.state == "over" and s.race: m.modes.draw_race_over(self)
+	elif s.state == "over":
 		box(0, 0, 640, 360, Color(0.1, 0.06, 0.2, 0.45)); panel(96, 156); Txt.draw(self, "GAME OVER", 320, 112, 5, Color("ff7aa2"), 1, Color("4a1230"), Color("ffc0d4"))
 		Txt.draw(self, Lang.join(["SCOR ", s.score]), 320, 164, 2, Color.WHITE, 1); Txt.draw(self, Lang.join(["RECORD ", Save.best, "   PUNCTE STRÂNSE ", Save.bank]), 320, 188, 1, GOLD, 1); _unlocks(204)
-		if blink(): Txt.draw(self, "ENTER PENTRU MENIU", 320, 226, 2, Color.WHITE, 1)
+		if blink(): Txt.draw(self, "ENTER PENTRU HARTĂ", 320, 226, 2, Color.WHITE, 1)
 	if s.state == "win": _win(s)
 
 func _unlocks(y: float) -> void:
@@ -206,10 +297,7 @@ func _unlocks(y: float) -> void:
 func _win(s) -> void:
 	box(0, 0, 640, 360, Color(0.12, 0.08, 0.2, 0.88))
 	glow(320, 180, 330, Color(0.6, 0.35, 1, 0.35))
-	var C: Array = Sim.SPARK + Sim.PETALS
-	for i in 90:
-		var x = fposmod(i * 71.0 + sin(st * 1.8 + i) * 18, 640); var y = fposmod(i * 47.0 + st * (40 + (i % 5) * 16), 376) - 8; var w = 2 + absf(cos(st * 5 + i)) * 4
-		box(x, y, w, 4, C[i % C.size()])
+	confetti()
 	var both: bool = s.winners.size() > 1; var w0: String = s.winners[0]
 	Txt.draw(self, "AȚI CÂȘTIGAT!" if both else "AI CÂȘTIGAT!", 320, 26 + sin(st * 3) * 2, 5, GOLD, 1, DEEP, Color("fff0a0"))
 	Txt.draw(self, Lang.join([Save.NAMES[w0], " ȘI ", Save.NAMES[s.winners[1]], " AU SALVAT LUMEA"] if both else ["MIȚU MAGICIANUL" if w0 == "cat" else Save.NAMES[w0], " A SALVAT LUMEA"]), 320, 74, 2, Color.WHITE, 1)

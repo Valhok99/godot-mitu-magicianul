@@ -19,7 +19,7 @@ static func put(dst: Image, g, x: int, y: int) -> void:
 	dst.blit_rect(g.image(), Rect2i(0, 0, g.w, g.h), Vector2i(x, y))
 
 static func build() -> void:
-	tiles(); trees(); castle(); plants(); items(); prizes(); candy(); accessories(); font(); lights(); backgrounds(); icon()
+	tiles(); trees(); castle(); plants(); items(); prizes(); candy(); preload("res://tools/acc_art.gd").build(); font(); lights(); backgrounds(); icon()
 
 # ---------------------------------------------------------------- dale
 ## nm = "" pentru lumea cu iarbă; restul lumilor au alt pământ (D) și alt strat de sus (GR)
@@ -419,54 +419,16 @@ static func crown(g, x: float, y: float, w: float) -> void:
 	g.poly([[x - w, y], [x - w - 1, y - 8], [x - w * 0.5, y - 4], [x, y - 10], [x + w * 0.5, y - 4], [x + w + 1, y - 8], [x + w, y]], Chars.GOLD)
 	for s in [-1, 0, 1]: g.ell(x + s * (w + 0.4), y - (10.4 if s == 0 else 8.4), 1.3, 1.3, [Color("fff6c0")], false)
 	g.ell(x, y - 3, 1.7, 1.7, Rig.ramp(["a11a3a", "ff4d6d", "ffc0cc"]), false); g.dot(x - w * 0.6, y - 3, 1.4, 1.4, Color("4fc3ff")); g.dot(x + w * 0.45, y - 3, 1.4, 1.4, Color("4fc3ff"))
-static func acc(g, kind: int, i: int) -> void:
-	var RED := Rig.ramp(["8a1a34", "c92c40", "f05050", "ff9080"])
-	var BLUE := Rig.ramp(["1c3f9c", "3470e0", "6aa4ff", "b8d8ff"])
-	match [kind, i]:
-		[0, 1]:
-			g.line(-11, -1, 11, -1, Rig.INK, 1.4)
-			for x in [-2.8, 7.0]: g.ell(x, 0.6, 4.2, 3.4, Rig.ramp(["1a1426", "2b2340", "4c4070"]), false); g.line(x - 2, 0, x, -2, Color("8fd3ff"), 1.2)
-		[0, 2]:
-			g.poly([[-7, -10], [-14, -15], [-14, -5]], Chars.PINK); g.poly([[-7, -10], [0, -15], [0, -5]], Chars.PINK); g.ell(-7, -10, 2.4, 2.4, Rig.ramp(["b0305c", "e0507f", "ff9ab8"]))
-		[0, 3]:
-			g.chain([[-4, 10, 2.6], [-7, 18, 2.8]], RED); g.line(-8.5, 16, -4.5, 15, Color("fff4e0"), 1.6); g.chain([[-8, 8.4, 2.8], [0, 10, 3.0], [8, 8.4, 2.8]], RED)
-			for x in [-5, 1, 7]: g.line(x, 6.4, x - 0.6, 11.6, Color("fff4e0"), 1.6)
-		[0, 4]: crown(g, 0.3, -7.6, 8.6)
-		[1, 1]:
-			g.ell(-0.4, -3.6, 5.8, 3.6, RED); g.limb(3, -2.8, 10, -2.2, 1.3, 1.0, RED); g.ell(-0.4, -7, 1.2, 0.9, [Color("ffc0b0")], false)
-		[1, 2]:
-			g.poly([[1.5, 7], [-4, 3.6], [-4, 10.4]], BLUE); g.poly([[1.5, 7], [7, 3.6], [7, 10.4]], BLUE); g.ell(1.5, 7, 1.7, 1.9, BLUE)
-		[1, 3]:
-			g.line(-5.4, -1.2, 0, -1.6, Color("7a4a22"), 2); g.ell(1.6, -0.9, 3.7, 3.5, Chars.GOLD); g.ell(1.8, -0.9, 2.4, 2.3, Rig.ramp(["2f7fc0", "8fd3ff", "e0f6ff"]), false)
-		[1, 4]: crown(g, -0.4, -3.8, 4.4)
-		[2, 1]:
-			for s in [-1, 1]: g.chain([[s * 8, -8, 2.4], [s * 13, -11, 1.9], [s * 13.4, -17, 0.8]], Rig.ramp(["c8b48a", "f0e0b8", "fffbe8"]))
-			g.ell(0, -8.6, 8.6, 5.6, Chars.GREY); g.limb(-8.6, -5.6, 8.6, -5.6, 1.4, 1.4, Chars.GOLD); g.limb(0, -13, 0, -6, 1.1, 1.1, Chars.GOLD, false)
-		[2, 2]:
-			g.poly([[-13, -6], [-9, -13], [0, -17], [9, -13], [13, -6], [0, -8]], Rig.ramp(["1c1428", "2f2444", "4a3c68"])); g.line(-12, -6.4, 0, -8.4, Chars.GOLD[2], 1.2); g.line(0, -8.4, 12, -6.4, Chars.GOLD[2], 1.2); g.ell(0, -12, 2.2, 2, [Color.WHITE], false); g.dot(-1.4, -12.4, 1, 1, Rig.INK); g.dot(0.8, -12.4, 1, 1, Rig.INK)
-		[2, 3]:
-			g.ell(0, -8, 11, 3, Rig.ramp(["2f8045", "4fae4c", "83d65c", "b8f07e"]))
-			for q in [[-3, -11, -0.6], [3, -11, 0.6], [0, -13, 0]]: g.ell(q[0], q[1], 2.3, 3.8, Rig.ramp(["e0588c", "ff9ac0", "ffe0ec"]), true, q[2])
-		[2, 4]: crown(g, 0, -7, 6.4)
-	g.outline()
-static func accessories() -> void:
-	var a := img(64 * 4, 64 * 3); var b := img(144 * 4, 144 * 3)
-	for kd in 3:
-		for i in 4:
-			var g := Rig.new(64, 64, Vector2(32, 32)); acc(g, kd, i + 1); put(a, g, i * 64, kd * 64)
-			g = Rig.new(144, 144, Vector2(72, 72)); g.k = 2.5; g.thick = 1.4; acc(g, kd, i + 1); put(b, g, i * 144, kd * 144)
-	a.save_png(OUT + "sprites/acc.png"); b.save_png(OUT + "sprites/acc_big.png")
-
 # ---------------------------------------------------------------- font 5x7, cu diacritice
 const GLYPHS := {
 	"!": "00005F0000", "'": "0000070000", "%": "2313086462", "(": "001C224100", ")": "0041221C00", "+": "08083E0808", ",": "0050300000", "-": "0808080808", ".": "0060600000", "/": "2010080402",
 	"0": "3E5149453E", "1": "00427F4000", "2": "4261514946", "3": "2141454B31", "4": "1814127F10", "5": "2745454539", "6": "3C4A494930", "7": "0171090503", "8": "3649494936", "9": "064949291E",
 	":": "0036360000", "<": "0814224100", ">": "0041221408", "?": "0201510906",
 	"A": "7E1111117E", "B": "7F49494936", "C": "3E41414122", "D": "7F4141221C", "E": "7F49494941", "F": "7F09090901", "G": "3E4149497A", "H": "7F0808087F", "I": "00417F4100", "J": "2040413F01", "K": "7F08142241", "L": "7F40404040", "M": "7F020C027F",
-	"N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "Q": "3E4151215E", "R": "7F09192946", "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "W": "3F4038403F", "X": "6314081463", "Y": "0708700807", "Z": "6151494543"}
+	"N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "Q": "3E4151215E", "R": "7F09192946", "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "W": "3F4038403F", "X": "6314081463", "Y": "0708700807", "△": "40724B7240", "□": "7E4242427E", "Z": "6151494543"}
 const MARKS := {"Ă": ["A", [[0, 0], [4, 0], [1, 1], [2, 1], [3, 1]]], "Â": ["A", [[2, 0], [1, 1], [3, 1]]], "Î": ["I", [[2, 0], [1, 1], [3, 1]]], "Ș": ["S", [[2, 11], [2, 12], [1, 13]]], "Ț": ["T", [[2, 11], [2, 12], [1, 13]]],
 	"À": ["A", [[1, 0], [2, 1]]], "È": ["E", [[1, 0], [2, 1]]], "É": ["E", [[3, 0], [2, 1]]], "Ì": ["I", [[1, 0], [2, 1]]], "Ò": ["O", [[1, 0], [2, 1]]], "Ù": ["U", [[1, 0], [2, 1]]]}
-const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()"
+const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()△□"
 static func font() -> void:
 	# rândul 1: litera, rândul 2: conturul ei; celule 9x18, litera începe la (2, 4)
 	var im := img(ORDER.length() * 9, 36)

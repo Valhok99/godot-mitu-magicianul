@@ -1,7 +1,6 @@
 extends "res://scripts/actor_view.gd"
 ## Pensulele poveștii: eroi, sat, stea, vreme și prim-planuri ca în desenele animate.
 ## Aceeași scenă e desenată de două ori: layer 0 (sub gri) și layer 1 (peste gri, mereu în culori).
-const Lang := preload("res://scripts/lang.gd")
 const Rb := [Color("ff4d4d"), Color("ff8c3a"), Color("ffd93d"), Color("5ccf5c"), Color("4da6ff"), Color("b388ff")]
 const GOLD := Color("ffd93d")
 const GY := 272.0          # pământul

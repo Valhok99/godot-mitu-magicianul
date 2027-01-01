@@ -1,14 +1,30 @@
 extends RefCounted
 ## Text cu fontul pixel propriu (A-Z, cifre, diacritice), cu contur. Textul e tradus în limba aleasă.
-const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()"
+const ORDER := "!+,-./0123456789:<>?ABCDEFGHIJKLMNOPQRSTUVWXYZĂÂÎȘȚÀÈÉÌÒÙ'%()△□"
 const FONT := preload("res://assets/sprites/font.png")
 const Lang := preload("res://scripts/lang.gd")
 const INK := Color("2b1d2e")
 
-static func width(s: String, sc := 1.0) -> float: return (Lang.t(s).length() * 6 - 1) * sc
+## cât joci cu controllerul, indicațiile arată butoanele lui în loc de taste (gol = tastatură)
+static var pad := {}
+const PADS := {"xbox": {ok = "A", back = "B", left = "X", top = "Y", lr = "LB RB", sel = "VIEW"}, "sony": {ok = "X", back = "O", left = "□", top = "△", lr = "L1 R1", sel = "SHARE"}, "nintendo": {ok = "B", back = "A", left = "Y", top = "X", lr = "L R", sel = "-"}}
+static var _rx := RegEx.create_from_string("\\b(ENTER|ESC)\\b")
+static func words(s: String) -> String:
+	var r := Lang.t(s)
+	if pad.is_empty(): return r
+	if s.begins_with("ENTER START  1/2"): return Lang.t("SUS/JOS ALEGI") + "   " + pad.ok + " START"
+	if s.begins_with("6 CURSĂ"): return ""
+	if s == "A D ACCESORIU   W S PERSONAJ": return ("< >" if pad.seats[0] else pad.lr) + Lang.t(" ACCESORIU") + Lang.t("   SUS/JOS PERSONAJ")
+	if s == "< > ACCESORIU": return ("< >" if pad.seats[1] else pad.lr) + Lang.t(" ACCESORIU")
+	if s == "P PENTRU A CONTINUA": return pad.ok + r.substr(1)
+	if s.begins_with("4 SET") or s.begins_with("C ALBUM"): return pad.top + r.substr(1)
+	if s.begins_with("5 HARTA") or s.begins_with("5 TERMIN"): return pad.left + r.substr(1)
+	for q in _rx.search_all(r): r = r.replace(q.get_string(), pad.ok if q.get_string() == "ENTER" else pad.back)
+	return r
+static func width(s: String, sc := 1.0) -> float: return (words(s).length() * 6 - 1) * sc
 
 static func draw(ci: CanvasItem, text: String, x: float, y: float, sc := 1.0, col := Color.WHITE, align := 0, edge := INK, top := Color(0, 0, 0, 0)) -> void:
-	var s := Lang.t(text).to_upper().replace("Ş", "Ș").replace("Ţ", "Ț")
+	var s := words(text).to_upper().replace("Ş", "Ș").replace("Ţ", "Ț")
 	if align == 1: x -= floorf(width(s, sc) / 2)
 	elif align == 2: x -= width(s, sc)
 	for pass_ in 2:

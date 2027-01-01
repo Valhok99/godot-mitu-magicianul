@@ -1,9 +1,13 @@
 extends Node2D
 ## Apa (cu shader), nuferii și iarba din fața personajelor.
 const N := preload("res://scripts/noise.gd")
+const Modes := preload("res://scripts/mode_art.gd")
 const Themes := preload("res://scripts/themes.gd")
 var m
 var gondola: Texture2D = preload("res://assets/sprites/gondola.png")
+var modes := Modes.new()
+var boat: Texture2D = preload("res://assets/sprites/barca_papirus.png")
+var hippo: Texture2D = preload("res://assets/sprites/hipopotam.png")
 var items: Texture2D = preload("res://assets/sprites/items.png")
 var water := Node2D.new()
 var white: ImageTexture
@@ -19,7 +23,7 @@ func _ready() -> void:
 	water.draw.connect(_draw_water); over.draw.connect(_draw_over)
 
 func bake() -> void:
-	rects.clear(); var sim = m.sim
+	rects.clear(); modes.m = m; var sim = m.sim
 	for y in sim.tiles.size():
 		var x := 0
 		while x < sim.lw:
@@ -50,10 +54,18 @@ func _draw_over() -> void:
 				var a: bool = sim.tile_at(x - 1, y) == "L"; var b: bool = sim.tile_at(x + 1, y) == "L"; var v := 1 if a == b else (0 if b else 2); var x0 := x
 				while sim.tile_at(x0 - 1, y) == "L": x0 -= 1
 				over.draw_texture_rect_region(gondola, Rect2(x * 32 - 8, y * 32 - 34 + sin(t * 1.6 + x0) * 1.4, 48, 56), Rect2(v * 48, 0, 48, 56))
+			elif c == "L" and T.nil:
+				# trei dale sau mai multe = barcă de papirus; una sau două = hipopotami
+				var x0 := x; var x1 := x
+				while sim.tile_at(x0 - 1, y) == "L": x0 -= 1
+				while sim.tile_at(x1 + 1, y) == "L": x1 += 1
+				if x1 - x0 > 1: over.draw_texture_rect_region(boat, Rect2(x * 32 - 16, y * 32 - 36 + sin(t * 1.6 + x0) * 1.4, 64, 56), Rect2((0 if x == x0 else (2 if x == x1 else 1)) * 64, 0, 64, 56))
+				else: over.draw_texture_rect_region(hippo, Rect2(x * 32 - 40, y * 32 - 36 + sin(t * 1.5 + x) * 1.5, 112, 56), Rect2((2 if fposmod(t + x * 0.7, 3.4) < 0.15 else int(t * 1.2 + x) % 2) * 112, 0, 112, 56))
 			elif c == "L": over.draw_texture_rect_region(lily, Rect2(x * 32 - 4, y * 32 - 10 + sin(t * 1.8 + x) * 1.2, 40, 24), Rect2((x % 2) * 40, 0, 40, 24))
 			elif T.grass and c == "#" and not sim.solid(x, y - 1) and N.hs(x, y + 50) % 3 == 0:
 				over.draw_texture_rect_region(grass, Rect2(x * 32 + N.hs(x, 4) % 10, y * 32 - 9, 24, 16), Rect2((int(t * 6 + x * 2) % 8) * 24, 32, 24, 16))
-	_fall(T.air, t)
+	modes.front(over)
+	if not sim.secret: _fall(T.air, t)
 
 ## fulgi, petale sau frunze care cad în fața nivelului
 func _fall(air: String, t: float) -> void:

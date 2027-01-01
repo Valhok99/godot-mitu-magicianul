@@ -40,6 +40,7 @@ const LEFT := [KEY_LEFT, KEY_A, "j0_13"]
 const RIGHT := [KEY_RIGHT, KEY_D, "j0_14"]
 const ENTER := [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, "j0_0"]
 const ESC := [KEY_ESCAPE, KEY_BACKSPACE, "j0_1", "j0_6"]
+const SHUT := [KEY_4, KEY_KP_4]
 var sel := 0
 var asking := false        # fereastra „Sigur?”
 var wiped := 0             # cât mai stă mesajul „progres șters”
@@ -49,7 +50,7 @@ func open_settings(from: String) -> void:
 	if from == "title": m.fade = 1.0
 func _leave() -> void:
 	Save.store(); m.screen = back; Audio.play("poof")
-	if back == "title": m.menu = 4; m.fade = 1.0
+	if back == "title": m.menu = 6; m.fade = 1.0
 	else: Audio.duck(true)
 
 func mouse() -> Vector2: return m.get_viewport().get_mouse_position()
@@ -57,7 +58,7 @@ func settings() -> void:
 	wiped = maxi(0, wiped - 1); var tap: bool = m.pressed.has("tap"); var q := mouse()
 	if asking:
 		var yes := tap and q.y > 180 and q.y < 220 and q.x < 320
-		if yes or m._p([KEY_ENTER, KEY_KP_ENTER, "j0_0"]): asking = false; Save.reset_progress(); m.acc_view = Save.acc.duplicate(); wiped = 180; Audio.play("boom")
+		if yes or m._p([KEY_ENTER, KEY_KP_ENTER, "j0_0"]): asking = false; Save.reset_progress(); m.load_progress(); m.acc_view = Save.acc.duplicate(); wiped = 180; Audio.play("boom")
 		elif tap or m._p(ESC): asking = false; Audio.play("poof")
 		return
 	if m._p(DOWN): sel = (sel + 1) % ROWS.size(); Audio.play("bump")
@@ -66,7 +67,7 @@ func settings() -> void:
 	var turns: bool = r.has("lo") or Save.opt.get(r.k) is bool
 	if turns and m._p(LEFT): change(r, -1)
 	elif turns and m._p(RIGHT): change(r, 1)
-	if m._p(ESC): _leave(); return
+	if m._p(ESC + SHUT): _leave(); return
 	if m._p(ENTER): change(r, 1, true)
 	elif tap:
 		var i := floori((q.y - Y0 + 5) / DY)
@@ -121,11 +122,11 @@ func draw_settings(h) -> void:
 				for j in 10:
 					var hh := 5.0 + j * 0.9; h.box(VX - 64 + j * 13, y + 13 - hh, 10, hh, (MINT if j < 6 else (GOLD if j < 8 else PINK)) if j < Save.opt[r.k] else Color("3d3060"))
 		else: Txt.draw(h, v[0], VX, y, 2, v[1], 1)
-	var note := "PROGRES ȘTERS. O LUĂM DE LA ÎNCEPUT!" if wiped > 0 else ("VIEȚILE SE SCHIMBĂ LA JOCUL URMĂTOR" if ROWS[sel].k == "dificultate" and back == "pause" else "SUS/JOS ALEGI   < > SCHIMBI   ESC ÎNAPOI")
+	var note := "PROGRES ȘTERS. O LUĂM DE LA ÎNCEPUT!" if wiped > 0 else ("VIEȚILE SE SCHIMBĂ LA JOCUL URMĂTOR" if ROWS[sel].k == "dificultate" and back == "pause" else ("ROMÂNĂ / ENGLISH / ITALIANO" if ROWS[sel].k == "limba" else "SUS/JOS ALEGI   < > SCHIMBI   ESC ÎNAPOI"))
 	Txt.draw(h, note, 320, 326, 1, GOLD if wiped > 0 else LILAC, 1)
 	if asking:
 		h.box(0, 0, 640, 360, Color(0.06, 0.04, 0.1, 0.7)); _frame(h, 110, 90, 420, 146, PINK)
-		Txt.draw(h, "SIGUR?", 320, 104, 3, PINK, 1); Txt.draw(h, "SE ȘTERG PUNCTELE, RECORDUL", 320, 144, 1, Color.WHITE, 1); Txt.draw(h, "ȘI ACCESORIILE DEBLOCATE", 320, 160, 1, Color.WHITE, 1)
+		Txt.draw(h, "SIGUR?", 320, 104, 3, PINK, 1); Txt.draw(h, "SE ȘTERG PUNCTELE, RECORDUL", 320, 144, 1, Color.WHITE, 1); Txt.draw(h, "ACCESORIILE ȘI HARTA", 320, 160, 1, Color.WHITE, 1)
 		h.box(136, 184, 176, 32, Color("d94141")); h.box(328, 184, 176, 32, Color("4b2a9a")); Txt.draw(h, "DA: ENTER", 224, 194, 2, Color.WHITE, 1); Txt.draw(h, "NU: ESC", 416, 194, 2, Color.WHITE, 1)
 
 func _frame(h, x: float, y: float, w: float, hh: float, c := VIOLET) -> void:
@@ -146,7 +147,7 @@ func open_missions() -> void:
 func _scroll(d: int) -> void:
 	var n: int = Missions.LIST.size(); pick = posmod(pick + d, n); top = clampi(top, maxi(0, pick - SEEN + 1), mini(pick, n - SEEN))
 	if d: Audio.play("bump")
-func _home() -> void: m.screen = "title"; m.menu = 3; m.fade = 1.0; Audio.play("poof")
+func _home() -> void: m.screen = "title"; m.menu = 5; m.fade = 1.0; Audio.play("poof")
 func _claim(ms: Dictionary) -> void:
 	if not Missions.ready_to_claim(ms): Audio.play("bump"); return
 	var a: Array = Missions.claim(ms); Audio.play("yay"); Audio.play("heart")
@@ -180,7 +181,7 @@ func _icon(h, ic: String, x: float, y: float) -> void:
 		"flag": h.box(x - 8, y - 12, 3, 25, Color("2b1d2e")); h.box(x - 7, y - 11, 1, 23, Color.WHITE); h.box(x - 5, y - 12, 15, 12, Color("2b1d2e")); h.box(x - 5, y - 11, 14, 10, Color("9af08a")); h.box(x - 5, y - 4, 14, 3, Color("5ccf5c"))
 		"cup": for b in [[-9, -11, 18, 10, "2b1d2e"], [-8, -10, 16, 8, "ffd93d"], [-6, -9, 2, 5, "fff4e0"], [-5, -2, 10, 5, "2b1d2e"], [-4, -2, 8, 4, "e8a317"], [-2, 3, 4, 4, "e8a317"], [-7, 7, 14, 5, "2b1d2e"], [-6, 8, 12, 3, "ffd93d"]]: h.box(x + b[0], y + b[1], b[2], b[3], Color(b[4]))
 		_: # coroana unui boss, în culoarea lui
-			var c: Color = {"dragon": Color("ff5c4c"), "troll": Color("7fb36a"), "lion": Color("ffb03a")}[ic]
+			var c: Color = {"dragon": Color("ff5c4c"), "troll": Color("7fb36a"), "lion": Color("ffb03a"), "sphinx": Color("8fd3ff")}[ic]
 			var pts := PackedVector2Array([Vector2(-12, 11), Vector2(-13, -8), Vector2(-5, 0), Vector2(0, -12), Vector2(5, 0), Vector2(13, -8), Vector2(12, 11)]); var o := Vector2(x, y)
 			h.draw_colored_polygon(PackedVector2Array(Array(pts).map(func(p): return p + o)), Color("2b1d2e")); h.draw_colored_polygon(PackedVector2Array(Array(pts).map(func(p): return p * 0.8 + o)), c); h.box(x - 9, y + 4, 18, 3, c.lightened(0.45)); h.box(x - 2, y - 2, 4, 4, Color.WHITE)
 

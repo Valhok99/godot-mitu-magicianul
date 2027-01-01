@@ -41,11 +41,15 @@ func _draw() -> void:
 		match f.k:
 			"fire": glow(lp(f), 40 + sin(t * 40) * 4, Color(1, 0.5, 0.15, 0.8))
 			"cracker": glow(lp(f) + Vector2(4, -14), 22 + sin(t * 50) * 5, Color(1, 0.8, 0.3, 0.8))
+			"scarab": glow(lp(f), 30, Color(0.5, 1, 0.85, 0.6))
 			"spark": glow(lp(f), 24, Color(1, 0.7, 0.3, 0.7))
 	for s in sim.strikes: if s.t > 0 and s.t < 12: glow(Vector2(s.x, s.y) * 2, 110 - s.t * 5, Color(0.55, 0.78, 1, 0.9 - s.t * 0.06))
 	if sim.dragon and sim.dragon.kind != "dragon":
 		var d = sim.dragon; var c = lp(d) + Vector2(64, d.h)
-		if d.calm > 0: glow(c, 110, Color(0.6, 0.75, 1, 0.5 * sin(d.calm * PI)) if d.kind == "troll" else Color(1, 0.6, 0.75, 0.4))
+		if d.calm > 0: glow(c, 110, Color(0.6, 0.75, 1, 0.5 * sin(d.calm * PI)) if d.kind in ["troll", "sphinx"] else Color(1, 0.6, 0.75, 0.4))
+		if d.kind == "sphinx":
+			if d.want: glow(c, 130 + sin(t * 8) * 8, Color(0.45, 0.75, 1, 0.45))
+			if not d.riddle.is_empty(): for b in d.riddle.tabs: if not b.broken: glow(Vector2(b.x + b.w / 2, b.y + b.h / 2) * 2, 90, Color(1, 0.8, 0.4, 0.3))
 	elif sim.dragon:
 		var d = sim.dragon; var c = lp(d)
 		if d.active and not d.dead and (d.cd < 28 or d.fire_t > 0): glow(c + Vector2(-8 if d.face < 0 else 136, 28), 34 + (28 - mini(28, d.cd)), Color(1, 0.55, 0.15, 0.85))

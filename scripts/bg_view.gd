@@ -8,6 +8,7 @@ const PAR := {"far": 0.10, "mid": 0.24, "near": 0.46}
 func _ready() -> void:
 	for n in ["sky", "far", "mid", "near"]:
 		for i in Themes.ALL.size(): tex["%s%d" % [n, i]] = load("res://assets/bg/%s%d.png" % [n, i])
+	tex.room = load("res://assets/bg/camera.png")
 	for n in ["sun", "moon", "clouds"]: tex[n] = load("res://assets/bg/%s.png" % n)
 	tex.halo = load("res://assets/sprites/halo.png"); tex.dragon = load("res://assets/sprites/dragon_small.png")
 
@@ -20,6 +21,8 @@ func _layer(n: String, th: int, cx: float, dy := 0.0) -> void:
 
 func _draw() -> void:
 	var th: int = m.theme(); var T: Dictionary = Themes.of(th); var t: float = m.time; var cx: float = m.cam_x
+	var room: bool = not m.in_menu() and m.sim.secret != null
+	if room: cx = m.sim.level_idx * 194.0
 	draw_texture_rect(tex["sky%d" % th], Rect2(0, 0, 640, 360), true)
 	if T.stars:
 		for i in 70:
@@ -38,9 +41,10 @@ func _draw() -> void:
 		var c: Color = T.clouds; c.a *= 0.7 + (i % 3) * 0.15
 		draw_texture_rect_region(tex.clouds, Rect2(m.snap(x), 18 + (i * 47) % 92, 200, 60), Rect2((i % 3) * 200, 0, 200, 60), c)
 	_layer("far", th, cx)
-	if not m.in_menu() and m.sim.level_idx < 3 and m.sim.sky.wait <= 0: _sky_dragon(T.far_dragon)
+	if not m.in_menu() and m.sim.level_idx < 3 and m.sim.sky.wait <= 0 and not m.sim.duel: _sky_dragon(T.far_dragon)
 	_layer("mid", th, cx)
 	_layer("near", th, cx)
+	if room: draw_texture(tex.room, Vector2.ZERO)
 
 func _sky_dragon(tint: Color) -> void:
 	# zboară în depărtare, între munți și dealuri

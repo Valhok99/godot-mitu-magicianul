@@ -12,6 +12,7 @@ const AfricaArt := preload("res://tools/africa_art.gd")
 const FoesArt := preload("res://tools/foes_art.gd")
 const RidesArt := preload("res://tools/rides_art.gd")
 const SphinxArt := preload("res://tools/sphinx_art.gd")
+const CardsArt := preload("res://tools/cards_art.gd")
 const BossArt := preload("res://tools/boss_art.gd")
 const StoryArt := preload("res://tools/story_art.gd")
 
@@ -31,6 +32,7 @@ func _init() -> void:
 	if only.is_empty() or "rides" in only: RidesArt.build()
 	if only.is_empty() or "bosses" in only: BossArt.build(); SphinxArt.build()
 	if only.is_empty() or "story" in only: StoryArt.build()
+	if only.is_empty() or "cards" in only: CardsArt.build()
 	# doar o bucată: -- world_bg:paris boss_art:lion
 	for a in only: if ":" in a: load("res://tools/%s.gd" % a.get_slice(":", 0)).call(a.get_slice(":", 1))
 	quit()

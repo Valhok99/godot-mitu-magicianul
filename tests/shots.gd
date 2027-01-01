@@ -5,8 +5,10 @@ var out := ""; var only := []
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[0]; only = a.slice(1)
 	run.call_deferred()
-func wait(n: int) -> void: for i in n: await physics_frame
+## desenul stă oprit cât așteptăm (are nevoie de --fixed-fps 60; de scos dacă jocul capătă particule GPU)
+func wait(n: int) -> void: RenderingServer.render_loop_enabled = false; for i in n: await physics_frame
 func shot(n: String) -> void:
+	RenderingServer.render_loop_enabled = true; for i in 3: await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, n])
 func want(n: String) -> bool: return only.is_empty() or n in only
@@ -39,12 +41,12 @@ func run() -> void:
 			ts.sort(); for k in ts.size(): st.t = st.begin_of(i) + ts[k]; await wait(3); await shot("%s-%d" % [w, k])
 	if want("ward"):
 		save.bank = 9999; m._open_wardrobe(); m.acc_view = {"cat": 4, "pigeon": 3, "frog": 1}; await wait(40); await shot("ward1"); m.p1_view = "frog"; m.acc_view.pigeon = 2; await wait(3); await shot("ward2")
-	for lv in 12:
+	for lv in 16:
 		if not want("n%d" % (lv + 1)): continue
 		m.start_game(lv != 2, lv); save.acc = {"cat": 0, "pigeon": 0, "frog": 0}
 		await wait(45); await shot("n%d_start" % (lv + 1))
 		m.sim.banner = 0
-		for p in m.sim.players: p.x += [150, 200, 130, 60, 150, 200, 130, 60, 150, 200, 130, 60][lv]
+		for p in m.sim.players: p.x += [150, 200, 130, 60][lv % 4]
 		m.keys[KEY_D] = true; m.keys["shift_l"] = true; await wait(16); m.keys[KEY_W] = true; m.pressed[KEY_W] = true; m.pressed[KEY_X] = true; m.pressed[KEY_UP] = true; await wait(14); await shot("n%d_fuga" % (lv + 1)); m.keys.clear()
 		await wait(60); await shot("n%d_stat" % (lv + 1))
 	if want("super"):
@@ -55,9 +57,10 @@ func run() -> void:
 	if want("dragon"):
 		m.start_game(false, 3); m.sim.banner = 0; m.sim.players[0].x = 150; await wait(140); await shot("dragon1"); m.sim.dragon.hp = 10; await wait(95); await shot("dragon2"); m.sim.hit_dragon(20); await wait(40); await shot("dragon3")
 	# plimbare prin tot nivelul: godot ... -- <folder> tur5
-	for lv in 12:
+	for lv in 16:
 		if not "tur%d" % (lv + 1) in only: continue
-		m.start_game(false, lv); m.sim.banner = 0; m.sim.enemies.clear(); var p = m.sim.players[0]; var k := 0; var x := 0.0
+		m.start_game(false, lv); m.sim.banner = 0; var p = m.sim.players[0]; var k := 0; var x := 0.0
+		if "gol" in only: m.sim.enemies.clear()
 		while x < m.sim.lw * 16 - 200:
 			p.x = x + 150; p.y = 60; p.inv = 999; p.vy = 0; m.sim.cam = x; m.sim.ocam = x; await wait(3); await shot("tur%d_%d" % [lv + 1, k]); x += 300; k += 1
 	if want("trol"):

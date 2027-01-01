@@ -5,7 +5,7 @@ const Sc := preload("res://tools/scenery.gd")
 const Chars := preload("res://tools/chars.gd")
 const A := preload("res://tools/africa_art.gd")
 
-static func build() -> void: ostrich(); hulls(); gondolier(); bridge(); things(); crane(); wave(); kite(); snow(); duo(); fish()
+static func build() -> void: ostrich(); hulls(); gondolier(); bridge(); things(); crane(); wave(); kite(); snow(); duo(); fish(); room()
 
 static func ostrich() -> void: # 0-7 fuga, 8-9 în aer; centrul corpului deasupra originii, privește spre dreapta
 	A.sheet("strut", 104, 104, 10, Vector2(44, 99), func(g, f: int) -> void:
@@ -176,3 +176,28 @@ static func fish() -> void:
 	A.sheet("galeata", 56, 44, 2, Vector2(8, 10), func(g, f: int) -> void: # 20 x 15 unități
 		var W := Rig.ramp(["6c3c20", "a06438", "c88c54", "ecbc84"]); g.poly([[0, 2], [40, 2], [36, 29], [4, 29]], W); for x in [9, 16, 24, 31]: g.line(x, 4, x + (20 - x) * 0.08, 28, W[0], 1)
 		var c: Array = [["c89010", "ffd93d", "fff0a0"], ["48a890", "8fe0c8", "d0fff0"]][f]; g.poly([[1, 11], [39, 11], [38, 17], [2, 17]], Rig.ramp(c), false); g.ell(20, 2, 20, 4, Rig.ramp(["3c84cc", "8fd3ff", "dcf4ff"])))
+
+## camera secretă: zid întunecat cu două ferestre boltite prin care se vede lumea de afară
+static func room() -> void:
+	Sc.tiles("_secret", ["2e2348", "463a6a", "5e5088", "7868a4", "9484c0"], ["3c3060", "5c4e88", "7c6cac", "a494d0", "d0c4f0"], ["2e2348", "574a80", "6a5a96", "8a78b8", "ac9cd8"])
+	var im := Sc.img(640, 360); var B := Sc.col(["17102c", "221a40", "2c2250", "362a5e", "44366e"]); var F := Sc.col(["463a6a", "7868a4", "9c8ccc", "c8bce8"])
+	var inside := func(x: int, y: int, g: int) -> bool:
+		for c in [184, 456]:
+			var dx := absf(x + 0.5 - c); var hw := 60.0 + g
+			if dx > hw or y < 76 - g or y >= 216 + g: continue
+			if y >= 120 or pow(dx / hw, 2) + pow((120 - y) / (44.0 + g), 2) <= 1: return true
+		return false
+	for y in 360:
+		for x in 640:
+			if inside.call(x, y, 0):
+				for c in [184, 456]: if absi(x - c) < 2 or (absi(y - 128) < 2 and absi(x - c) < 61): im.set_pixel(x, y, F[1] if x < c and y < 128 else F[0])
+				continue
+			if inside.call(x, y, 8): im.set_pixel(x, y, F[0] if inside.call(x, y, 2) else (F[3] if not inside.call(x, y, 7) else (F[1] if (y / 14 + x / 20) % 3 else F[2]))); continue
+			var r := y / 24; var bx := x + (28 if r % 2 else 0); var h := Sc.hs(bx / 56, r) % 7; var v := 2 if h > 2 else (1 if h else 3); var yy := y % 24; var xx := bx % 56
+			if yy < 2 or xx < 2: v = 0
+			elif yy == 2: v += 1
+			elif yy > 21: v = maxi(1, v - 1)
+			elif Sc.hs(x / 2, y / 2) % 23 == 0: v = maxi(1, v - 1)
+			im.set_pixel(x, y, B[mini(v, 4)])
+	for c in [184, 456]: for y in 8: for x in range(c - 74, c + 74): im.set_pixel(x, 220 + y, F[3] if y < 2 else (F[1] if y < 6 else F[0]))
+	im.save_png("res://assets/bg/camera.png")

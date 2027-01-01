@@ -17,6 +17,8 @@ const LIST := [
 	{id = "dusmani150", n = "ÎNVINGE 150 DE DUȘMANI", goal = 150, k = "dusmani", r = 2000, ic = "frog"},
 	{id = "curat5", n = "TERMINĂ 5 NIVELURI FĂRĂ SĂ FII LOVIT", goal = 5, k = "curat", r = 3000, ic = "heart"},
 	{id = "leu", n = "ÎMBLÂNZEȘTE LEUL CHINEZESC", goal = 1, k = "leu", r = 3000, ic = "lion"},
+	{id = "ghicitori9", n = "DEZLEAGĂ 9 GHICITORI ALE SFINXULUI", goal = 9, k = "ghicitori", r = 2500, ic = "star"},
+	{id = "sfinx", n = "ÎNVINGE SFINXUL", goal = 1, k = "sfinx", r = 4000, ic = "sphinx"},
 	{id = "lume", n = "SALVEAZĂ LUMEA", goal = 1, k = "lume", r = 5000, ic = "cup"},
 	{id = "lume2", n = "SALVAȚI LUMEA ÎN DOI", goal = 1, k = "lume2", r = 5000, ic = "gugu"},
 	{id = "lumegreu", n = "SALVEAZĂ LUMEA PE GREU", goal = 1, k = "lumegreu", r = 10000, ic = "cup"},
@@ -26,6 +28,8 @@ var done := {}         # misiuni îndeplinite
 var got := {}          # premii ridicate
 var toasts: Array[String] = []   # mesaje care așteaptă să fie arătate în joc
 
+## câte niveluri ai terminat la rând: până acolo e deschisă harta
+func levels_done() -> int: return int(count.get("niveluri", 0))
 func value(ms: Dictionary) -> int: return mini(ms.goal, int(count.get(ms.k, 0)))
 func ready_to_claim(ms: Dictionary) -> bool: return done.has(ms.id) and not got.has(ms.id)
 func waiting() -> int: return LIST.filter(ready_to_claim).size()
@@ -49,7 +53,7 @@ func level_cleared(sim) -> void:
 	reach("niveluri", sim.level_idx + 1)
 	if sim.two: add("doi")
 	if not sim.was_hit: add("curat")
-	if sim.beaten != "": add({"dragon": "dragon", "troll": "trol", "lion": "leu"}[sim.beaten])
+	if sim.beaten != "": add({"dragon": "dragon", "troll": "trol", "lion": "leu", "sphinx": "sfinx"}[sim.beaten])
 	Save.store()
 func world_saved(sim) -> void:
 	add("lume")
