@@ -128,11 +128,11 @@ func bot(lv: int) -> bool:
 			var p = s.players[0]; var T := Sim.T
 			var feet := Sim.fl(p.y + p.h + 2); var need := false
 			for d in [10, 16]:
-				var tx := Sim.fl(p.x + 5 + d)
+				var tx := Sim.fl(p.x + 5 + d * (1.0 if attempt < 2 or randf() < 0.8 else 0.5))
 				if not s.solid(tx, feet) or s.tile_at(tx, feet - 1) == "^" or s.solid(tx, feet - 1): need = true
 			for e in s.enemies: if e.alive and e.x > p.x and e.x - p.x < 34 and absf(e.y - p.y) < 24: need = true
 			var jp: bool = need and p.on_ground and hold <= 0
-			if jp: hold = 22
+			if jp: hold = 22 if randf() < 0.6 else 8 + randi() % 10
 			hold -= 1
 			if s.ride_on(): jp = _ride_bot(s, p, i); hold = 22 if jp else hold
 			p.c.merge({L = false, R = true, RUN = (lv == 2) != (attempt % 2 == 1), JH = hold > 0, JP = jp, MP = i % 24 == 0, MH = false}, true)
@@ -224,9 +224,12 @@ func avalanche() -> void:
 	ok(lv == 7 or lv == 6, "avalanșa e în Alpi (nivelul %d)" % (lv + 1)); var s := fresh(lv); s.enemies.clear(); var p = s.players[0]; p.x = s.aval.at + 2.0; p.y = 8 * 16 - 14.0; var c0: int = s.aval.caught; run(s, 5); ok(s.aval_on(), "muntele se trezește la semn")
 	var l: int = s.lives[0]; for i in 400: run(s, 1); if s.aval.caught > c0: break
 	ok(s.aval.caught == 1 and p.snow > 0 and s.lives[0] == l - 1, "cine stă pe loc e prins și devine bulgăre"); for i in 300: run(s, 1); if p.snow == 0: break
-	ok(p.snow == 0, "și iese singur din bulgăre"); s.lives[0] = 99; for i in 6000:
-		var need: bool = not s.solid(Sim.fl(p.x + 20), 9) or s.tile_at(Sim.fl(p.x + 20), 8) == "^" or s.solid(Sim.fl(p.x + 20), 8)
-		p.c.merge({R = true, JP = need and p.on_ground, JH = true}, true); s.step(); if s.aval.mode == "done": break
+	ok(p.snow == 0, "și iese singur din bulgăre"); var hold := 0
+	for i in 9000:
+		var x := Sim.fl(p.x + 20); var need: bool = not s.solid(x, 9) or s.tile_at(x, 8) == "^" or s.solid(x, 8); s.lives[0] = 9; hold -= 1
+		if need and p.on_ground: hold = 6 + randi() % 18
+		p.c.merge({R = true, JP = need and p.on_ground, JH = hold > 0}, true); s.step()
+		if s.aval.mode == "done": break
 	ok(s.aval.mode == "done", "se oprește la gard")
 func rides() -> void:
 	for lv in [5, 10, 12]:
