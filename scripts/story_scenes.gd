@@ -48,7 +48,7 @@ static func intro(two: bool) -> Array: return [
 				v.thing(1, gx + 24, gy - 26); v.thing(1, hx - 26, GY - 34)
 				for i in 6: v.px(gx + 20 + i * 11, GY - 24 + fposmod(lt + i * 23, 50) * 0.5, 2, 2, Color("f2c879"))
 			if lt > 420: v.hearts(lt, (gx + hx) / 2, GY - 64)},
-	{d = 1140, song = "boss", cap = ["DAR ÎNTR-O NOAPTE A VENIT O FURTUNĂ CIUDATĂ, CU NORI NEGRI ȘI FULGERE.", "UN FULGER URIAȘ A LOVIT STEAUA, IAR EA S-A SPART ÎN TREI CIOBURI!"],
+	{d = 1140, song = "boss", cap = ["DAR ÎNTR-O NOAPTE A VENIT O FURTUNĂ CIUDATĂ, CU NORI NEGRI ȘI FULGERE.", "UN FULGER URIAȘ A LOVIT STEAUA, IAR EA S-A SPART ÎN PATRU CIOBURI!"],
 		cue = func(lt): at(lt, 680, "thunder"); at(lt, 680, "boom"); if lt < 640: at(lt % 170, 120, "thunder"),
 		bg = func(lt, _d): return {a = "dusk", b = "storm", k = k3(lt / 300), cx = 216 + lt * 0.1}, cuts = [[420, 130, V.cut_star(true)], [560, 110, V.cut_hero("p1", "shock", "shock")], [672, 24, V.cut_impact(500, 144)], [760, 220, V.cut_duo("shock", "shock", "shock")]],
 		draw = func(v, lt, _d):
@@ -58,7 +58,7 @@ static func intro(two: bool) -> Array: return [
 			if lt < hit: v.star(STAR.x + sh, STAR.y, 1, 1 - dark * 0.7, lt > 300)
 			else:
 				var k: float = (lt - hit) / 160; v.glow(STAR.x, STAR.y, maxf(0, 90 - (lt - hit) * 0.5), Color(1, 0.95, 0.75, 0.7))
-				if k < 1.4: for i in 3: var q: Vector2 = [Vector2(-2.1, -0.9), Vector2(0.1, -1.6), Vector2(1.2, -0.7)][i]; v.shard(STAR.x + q.x * k * 230, STAR.y + q.y * k * 180 + k * k * 80, i, 1.4)
+				if k < 1.4: for i in 4: var q: Vector2 = [Vector2(-2.1, -0.9), Vector2(-0.7, -1.6), Vector2(0.5, -1.5), Vector2(1.2, -0.7)][i]; v.shard(STAR.x + q.x * k * 230, STAR.y + q.y * k * 180 + k * k * 80, i, 1.4)
 			if dark > 0.4: v.rain(lt, int(110 * dark))
 			v.ground("tiles", 0, tint); v.village(lt < hit + 60, 20, tint)
 			var scared: bool = lt > hit and lt < hit + 80; var u := V.hop(lt, 0.15) if scared else 0.0
@@ -66,12 +66,12 @@ static func intro(two: bool) -> Array: return [
 			var b := fposmod(lt, 170); if lt < 640 and b >= 120 and b < 130: v.bolt(120 + V.hs(int(lt / 170), 1) % 330, 190, int(lt / 170)); v.flash(0.3 * (1 - (b - 120) / 10))
 			if lt >= hit - 10 and lt < hit + 8: v.bolt(STAR.x, STAR.y - 14, 99); v.bolt(STAR.x + 5, STAR.y - 14, 98)
 			if lt >= hit: v.flash(1 - (lt - hit) / 40)},
-	{d = 1260, song = "boss", cap = ["PRIMUL CIOB A CĂZUT LÂNGĂ UN CASTEL, DREPT ÎN GHEARELE UNUI DRAGON.", "AL DOILEA A AJUNS ÎNTR-UN FIORD ÎNGHEȚAT, LA UN TROL CU SCUT DE LEMN.", "IAR AL TREILEA A ATERIZAT ÎNTR-UN TEMPLU, PE CAPUL UNUI LEU DANSATOR."],
-		cue = func(lt): at(lt, 170, "roar"); at(lt, 600, "stomp"); at(lt, 1010, "coin"),
-		bg = func(lt, _d): return {a = [3, 7, 11][mini(2, int(lt / 420))], cx = fposmod(lt, 420) * 0.8}, cuts = [[190, 120, V.cut_eye(0, false)], [610, 120, V.cut_eye(1, false)], [1030, 120, V.cut_eye(2, false)]],
+	{d = 1680, song = "boss", cap = ["PRIMUL CIOB A CĂZUT LÂNGĂ UN CASTEL, DREPT ÎN GHEARELE UNUI DRAGON.", "AL DOILEA A AJUNS ÎNTR-UN FIORD ÎNGHEȚAT, LA UN TROL CU SCUT DE LEMN.", "AL TREILEA A ATERIZAT ÎNTR-UN TEMPLU, PE CAPUL UNUI LEU DANSATOR.", "IAR AL PATRULEA A CĂZUT ÎN DEȘERT, ÎNTRE LABELE SFINXULUI CARE PUNE GHICITORI."],
+		cue = func(lt): at(lt, 170, "roar"); at(lt, 600, "stomp"); at(lt, 1010, "coin"); at(lt, 1440, "splash"),
+		bg = func(lt, _d): return {a = [3, 7, 11, 15][mini(3, int(lt / 420))], cx = fposmod(lt, 420) * 0.8}, cuts = [[190, 120, V.cut_eye(0, false)], [610, 120, V.cut_eye(1, false)], [1030, 120, V.cut_eye(2, false)], [1510, 120, V.cut_eye(3, false)]],
 		draw = func(v, lt, _d):
 			if v.layer: return
-			var part := mini(2, int(lt / 420)); var p: float = lt - part * 420; v.ground(["tiles", "tiles_fiord", "tiles_templu"][part], p * 0.8 if part == 0 else 0.0, [NIGHT, Color(0.8, 0.84, 1), Color(1, 0.86, 0.88)][part])
+			var part := mini(3, int(lt / 420)); var p: float = lt - part * 420; v.ground(["tiles", "tiles_fiord", "tiles_templu", "tiles_sfinx"][part], p * 0.8 if part == 0 else 0.0, [NIGHT, Color(0.8, 0.84, 1), Color(1, 0.86, 0.88), Color(0.92, 0.86, 1)][part])
 			match part:
 				0:
 					var x := 680 - k3(p / 170) * 380 - maxf(0, p - 260) * 2.8; var y := 80 + sin(p * 0.05) * 12 - maxf(0, p - 260) * 0.8
@@ -82,7 +82,10 @@ static func intro(two: bool) -> Array: return [
 					v.shard(x + 34, -20 + minf(1, p / 180) * 148 + sin(p * 0.1) * 4 if not up else 124 + sin(p * 0.1) * 4, 1, 1.4); v.snow(lt)
 				2:
 					var x := 330 + sin(p * 0.03) * 60; var f := 1 if cos(p * 0.03) > 0 else -1; var u := V.hop(p, 0.1, 9); v.lion(x, GY, f, false, u); v.shard(x + f * 38, minf(-20 + p / 160 * 170, 150) - u, 2, 1.3)
-			for i in 3: v.px(290 + i * 22, 14, 14, 14, Color("2b1d2e")); v.px(292 + i * 22, 16, 10, 10, V.GOLD if i <= part else Color("5e5478"))},
+				3:
+					var got: bool = p > 180; v.sphinx(330, -1, 0 if p < 200 else 1); v.shard(262, 262 + sin(p * 0.1) * 3 if got else -20 + minf(1, p / 180) * 282, 3, 1.4)
+					if got and p < 220: for i in 9: v.px(262 + cos(i * 0.39 - 3.14) * (p - 180) * 1.5, GY - 4 + sin(i * 0.39 - 3.14) * (p - 180), 4, 4, Color("f2d08a"))
+			for i in 4: v.px(279 + i * 22, 14, 14, 14, Color("2b1d2e")); v.px(281 + i * 22, 16, 10, 10, V.GOLD if i <= part else Color("5e5478"))},
 	{d = 1080, song = "sad", cap = ["DIMINEAȚA, CULORILE AU ÎNCEPUT SĂ DISPARĂ DIN SAT, UNA CÂTE UNA.", "FLORILE S-AU FĂCUT GRI ȘI NIMENI NU MAI AVEA CHEF DE JOACĂ."],
 		bg = func(lt, d): return {a = "day", cx = lt * 0.05, gray = 1.0, edge = 760 - k3(lt / (d * 0.7)) * 900}, cuts = [[480, 220, V.cut_hero("p1", "sad", "sad")], [760, 170, V.cut_hero("pigeon", "sad", "sad", 1)]],
 		draw = func(v, lt, d):
@@ -92,8 +95,8 @@ static func intro(two: bool) -> Array: return [
 			var b := Vector2(120 + lt * 0.3, 140 + sin(lt * 0.05) * 20); var w := 3.0 + absf(sin(v.T * 12)) * 6
 			for f in [-1, 1]: v.fill([b, b + Vector2(f * w * 1.7, -9), b + Vector2(f * w * 1.9, -2)], Color("ff7aa2")); v.fill([b, b + Vector2(f * w * 1.7, 1), b + Vector2(f * w * 1.2, 8)], V.GOLD)
 			v.px(b.x - 1, b.y - 5, 2, 10, Color("2b1d2e"))},
-	{d = 1080, song = "calm", cap = ["{P} A DESCHIS CARTEA CEA VECHE DE VRĂJI, PLINĂ DE PRAF ȘI DE SECRETE.", "PE O HARTĂ, TREI LUMINIȚE ARĂTAU UNDE SE ASCUND CIOBURILE STELEI."],
-		cue = func(lt): at(lt, 120, "magic"); at(lt, 380, "coin"); at(lt, 500, "coin"); at(lt, 620, "heart"),
+	{d = 1080, song = "calm", cap = ["{P} A DESCHIS CARTEA CEA VECHE DE VRĂJI, PLINĂ DE PRAF ȘI DE SECRETE.", "PE O HARTĂ, PATRU LUMINIȚE ARĂTAU UNDE SE ASCUND CIOBURILE STELEI."],
+		cue = func(lt): at(lt, 120, "magic"); at(lt, 355, "coin"); at(lt, 450, "coin"); at(lt, 545, "coin"); at(lt, 640, "heart"),
 		bg = func(_lt, _d): return {a = "night"}, cuts = [[720, 200, V.cut_hero("p1", "det", "calm")]],
 		draw = func(v, lt, _d):
 			if v.layer: return
@@ -102,9 +105,9 @@ static func intro(two: bool) -> Array: return [
 			v.hero(v.me(), 104, 222); v.hero("pigeon", 516, 222, -1, "fly" if fposmod(lt, 200) < 20 else "idle", bow(fposmod(lt, 200) / 20) * 10)
 			var open := k3(lt / 120); v.draw_texture_rect(v.tex.carte, Rect2(320 - 152 * maxf(0.06, open), 74, 304 * maxf(0.06, open), 152), false)
 			if open < 1: return
-			var o := Vector2(168, 74); var P := [o + Vector2(195, 98), o + Vector2(214, 64), o + Vector2(250, 56), o + Vector2(258, 106)]; var pk := clampf((lt - 260) / 120, 0, 3)
-			for i in mini(3, int(pk) + 1): for q in 11: if q / 10.0 <= pk - i: var c: Vector2 = P[i].lerp(P[i + 1], q / 10.0); v.px(c.x - 1, c.y - 1, 3, 3, Color("d94141"))
-			for i in range(1, 4): if pk >= i - 0.05: var c: Color = [V.GOLD, Color("ff7aa2"), Color("3fd0b0")][i - 1]; v.glow(P[i].x, P[i].y, 16 + sin(v.T * 6 + i) * 3, c); v.draw_circle(P[i], 5, Color("2b1d2e")); v.draw_circle(P[i], 4, c); v.px(P[i].x - 2, P[i].y - 2, 2, 2, Color.WHITE)
+			var o := Vector2(168, 74); var P := [o + Vector2(195, 98), o + Vector2(214, 64), o + Vector2(250, 56), o + Vector2(258, 106), o + Vector2(228, 112)]; var pk := clampf((lt - 260) / 95, 0, 4)
+			for i in mini(4, int(pk) + 1): for q in 11: if q / 10.0 <= pk - i: var c: Vector2 = P[i].lerp(P[i + 1], q / 10.0); v.px(c.x - 1, c.y - 1, 3, 3, Color("d94141"))
+			for i in range(1, 5): if pk >= i - 0.05: var c: Color = [V.GOLD, Color("ff7aa2"), Color("3fd0b0"), Color("5f9aff")][i - 1]; v.glow(P[i].x, P[i].y, 16 + sin(v.T * 6 + i) * 3, c); v.draw_circle(P[i], 5, Color("2b1d2e")); v.draw_circle(P[i], 4, c); v.px(P[i].x - 2, P[i].y - 2, 2, 2, Color.WHITE)
 			for i in 14: var u := fposmod(lt + i * 30, 160) / 160; v.px(220 + (i * 37) % 200 + sin((lt + i * 9) * 0.05) * 8, 80 - u * 70, 3, 3, Color([V.GOLD, Color("ff7aa2"), Color("b388ff"), Color("8fd3ff")][i % 4], 1 - u))},
 	{d = 1080, song = "main", cap = ["GUGU ȘI-A UMFLAT PENELE: NU PLECI FĂRĂ MINE! MERGEM ÎMPREUNĂ!", "ÎN GHIOZDAN AU PUS HARTA, BAGHETA MAGICĂ ȘI... TREI BAGHETE DE PÂINE."] if two else ["GUGU A RĂMAS SĂ PĂZEASCĂ SATUL: AI GRIJĂ DE TINE, PRIETENE!", "ÎN GHIOZDAN, {P} A PUS HARTA, BAGHETA MAGICĂ ȘI O BAGHETĂ DE PÂINE DE LA GUGU."],
 		cue = func(lt): at(lt, 60, "coo"); at(lt, 980, "yay"); if lt >= 560 and lt < (1060 if two else 860): at((lt - 560) % 100, 0, "coin"),
@@ -125,7 +128,7 @@ static func intro(two: bool) -> Array: return [
 				v.hero("pigeon", 464, GY - 74, -1, "fly" if fposmod(lt, 90) < 50 else "idle", 0, false); v.hearts(lt, 464, GY - 130, 2)
 				if glad: v.joy(v.me(), 70, lt)
 				else: v.hero(v.me(), 70)},
-	{d = 1080, song = "main", cap = ["LA RĂSĂRIT, {P} ȘI GUGU AU PORNIT LA DRUM, PRIN LUMEA FĂRĂ CULORI." if two else "LA RĂSĂRIT, {P} A PORNIT LA DRUM, PRIN LUMEA FĂRĂ CULORI.", "CINE ADUCE ÎNAPOI CELE TREI CIOBURI VA DA LUMII ÎNAPOI CULORILE."],
+	{d = 1080, song = "main", cap = ["LA RĂSĂRIT, {P} ȘI GUGU AU PORNIT LA DRUM, PRIN LUMEA FĂRĂ CULORI." if two else "LA RĂSĂRIT, {P} A PORNIT LA DRUM, PRIN LUMEA FĂRĂ CULORI.", "CINE ADUCE ÎNAPOI CELE PATRU CIOBURI VA DA LUMII ÎNAPOI CULORILE."],
 		cue = func(lt): at(lt % 16, 0, "step"),
 		bg = func(lt, _d): return {a = "dawn", cx = lt * 1.8, gray = 0.88}, cuts = [[560, 220, V.cut_duo("det", "det", "wind") if two else V.cut_hero("p1", "det", "wind")]],
 		draw = func(v, lt, _d):
@@ -137,22 +140,22 @@ static func intro(two: bool) -> Array: return [
 				v.flowers(14, 1.0, 0.8, 19, cx); return
 			for i in 26: v.px(322 - i * 11, GY + 6 + (i % 3) * 5, 5, 4, Color(V.Rb[i % 6], 1 - i / 26.0)) # în urma lor rămân culori
 			v.hero(v.me(), 340, GY, 1, "walk"); if two: var fly := int(lt / 40) % 3 == 0; v.hero("pigeon", 280, GY, 1, "fly" if fly else "walk", 14.0 if fly else 0.0)},
-	{d = 480, song = "main", cap = ["PRIMUL CIOB ESTE ÎN TURNUL DRAGONULUI. SĂ ÎNCEAPĂ AVENTURA!"],
-		cue = func(lt): at(lt, 40, "start"); at(lt, 240, "super_mitu"),
-		bg = func(_lt, _d): return {a = "starry"}, cuts = [[0, 480, V.cut_go(two)]], draw = func(_v, _lt, _d): pass},
+	{d = 840, song = "main", cap = ["PRIMUL CIOB ESTE ÎN TURNUL DRAGONULUI. SĂ ÎNCEAPĂ AVENTURA!"],
+		cue = func(lt): at(lt, 40, "start"); at(lt, 300, "super_mitu"),
+		bg = func(_lt, _d): return {a = "starry"}, cuts = [[0, 840, V.cut_go(two)]], draw = func(_v, _lt, _d): pass},
 ]
 
 static func outro(two: bool) -> Array: return [
-	{d = 1080, song = "party", cap = ["LEUL A FOST ÎMBLÂNZIT ȘI A ÎNCEPUT SĂ DANSEZE DE BUCURIE.", "CA SĂ-ȘI CEARĂ IERTARE, LE-A DĂRUIT AL TREILEA CIOB AL STELEI."],
+	{d = 1080, song = "party", cap = ["TOATE GHICITORILE AU FOST DEZLEGATE, IAR SFINXUL A ZÂMBIT DUPĂ MII DE ANI.", "CA SĂ-ȘI CEARĂ IERTARE, LE-A DĂRUIT ULTIMUL CIOB AL STELEI."],
 		cue = func(lt): at(lt, 760, "coin"); at(lt, 800, "heart"),
-		bg = func(lt, _d): return {a = 11, cx = lt * 0.3}, cuts = [[0, 270, V.cut_title("ULTIMUL EPISOD: CULORILE SE ÎNTORC")], [320, 140, V.cut_eye(2, true)], [840, 190, V.cut_hero("p1", "happy", "happy")]],
+		bg = func(lt, _d): return {a = 15, cx = lt * 0.3}, cuts = [[0, 270, V.cut_title("ULTIMUL EPISOD: CULORILE SE ÎNTORC")], [320, 140, V.cut_eye(3, true)], [840, 190, V.cut_hero("p1", "happy", "happy")]],
 		draw = func(v, lt, _d):
 			if v.layer: return
-			v.ground("tiles_templu", 0, Color(1, 0.86, 0.88)); var x := 450 + sin(lt * 0.04) * 40; var u := V.hop(lt, 0.09, 12); v.lion(x, GY, -1, true, u); var k := k3((lt - 560) / 200)
-			if lt < 800: v.shard(lerpf(x - 38, 220, k), 148 - u * (1 - k) - bow(k) * 60 + k * 30, 2, 1.4); v.hero(v.me(), 220); if two: v.hero("pigeon", 156)
+			v.ground("tiles_sfinx", 0, Color(0.92, 0.86, 1)); var x := 440.0; v.sphinx(x); var k := k3((lt - 560) / 200)
+			if lt < 800: v.shard(lerpf(x - 68, 220, k), lerpf(262, 178, k) - bow(k) * 90, 3, 1.4); v.hero(v.me(), 220); if two: v.hero("pigeon", 156)
 			if lt >= 800: v.joy(v.me(), 220, lt); if two: v.joy("pigeon", 156, lt + 9)
-			if lt >= 800: v.shard(220, 164 + sin(lt * 0.1) * 4, 2, 1.4); v.sparkles(220, 164)},
-	{d = 1080, song = "calm", cap = ["{P} ȘI GUGU AU AȘEZAT CELE TREI CIOBURI UNUL LÂNGĂ ALTUL..." if two else "{P} A AȘEZAT CELE TREI CIOBURI UNUL LÂNGĂ ALTUL...", "...ȘI CU O VRAJĂ MICĂ, STEAUA CURCUBEU S-A LIPIT LA LOC!"],
+			if lt >= 800: v.shard(220, 164 + sin(lt * 0.1) * 4, 3, 1.4); v.sparkles(220, 164)},
+	{d = 1080, song = "calm", cap = ["{P} ȘI GUGU AU AȘEZAT CELE PATRU CIOBURI UNUL LÂNGĂ ALTUL..." if two else "{P} A AȘEZAT CELE PATRU CIOBURI UNUL LÂNGĂ ALTUL...", "...ȘI CU O VRAJĂ MICĂ, STEAUA CURCUBEU S-A LIPIT LA LOC!"],
 		cue = func(lt): at(lt, 400, "charged"); at(lt, 640, "super_mitu"); at(lt, 700, "heart"),
 		bg = func(lt, _d): return {a = "night", cx = lt * 0.2}, cuts = [[380, 220, V.cut_hero("p1", "det", "gold")], [628, 24, V.cut_impact(320, 120)], [700, 220, V.cut_star(false)]],
 		draw = func(v, lt, _d):
@@ -160,8 +163,8 @@ static func outro(two: bool) -> Array: return [
 			v.ground("tiles", 0, NIGHT); var c := Vector2(320, 120); var x := 260.0 if two else 320.0
 			if lt < 640:
 				var k: float = lt / 640; var r := 120 * (1 - k3(k))
-				for i in 3:
-					var a: float = lt * (0.02 + k * 0.08) + i * TAU / 3
+				for i in 4:
+					var a: float = lt * (0.02 + k * 0.08) + i * TAU / 4
 					for q in range(1, 9): var b := a - q * 0.12; v.px(c.x + cos(b) * r, c.y + sin(b) * r * 0.5, 4, 4, Color(V.Rb[(i * 2 + q) % 6], 1 - q / 9.0))
 					v.shard(c.x + cos(a) * r, c.y + sin(a) * r * 0.5, i, 1.4)
 				var cast: bool = lt > 380; v.hero(v.me(), x, GY, 1, "charge" if cast else "idle"); if cast: v.sparkles(x, GY - 36, 34)
@@ -171,28 +174,30 @@ static func outro(two: bool) -> Array: return [
 				v.flash(1 - (lt - 640) / 40)},
 	{d = 1080, song = "main", cap = ["ATUNCI A APĂRUT DRAGONUL. NU MAI ERA SUPĂRAT DELOC.", "VREȚI SĂ VĂ DUC ACASĂ? URCAȚI PE SPATELE MEU!" if two else "VREI SĂ TE DUC ACASĂ? URCĂ PE SPATELE MEU!"],
 		cue = func(lt): at(lt, 300, "stomp"); at(lt, 700, "jump"); at(lt, 900, "flap"); at(lt, 960, "flap"),
-		bg = func(lt, _d): return {a = "dawn", cx = lt * 0.1}, cuts = [[320, 140, V.cut_eye(0, true)], [520, 150, V.cut_hero("p1", "shock", "shock")]],
+		bg = func(lt, _d): return {a = 14, cx = lt * 0.1}, cuts = [[320, 140, V.cut_eye(0, true)], [520, 150, V.cut_hero("p1", "shock", "shock")]],
 		draw = func(v, lt, _d):
 			if v.layer: return
-			v.draw_texture(v.tex.pagoda, Vector2(486, GY - 164)); v.draw_texture(v.tex.torii, Vector2(8, GY - 112)); v.ground("tiles_zid")
+			v.palm(70, 0); v.palm(570, 1); v.ground("tiles_piramide")
 			var x := 300.0; var y := GY - 116
 			if lt < 300: var k := k3(lt / 300); x = 760 - k * 460; y = -80 + k * (GY - 36)
 			elif lt > 900: var k: float = (lt - 900) / 180; x = 300 - k * 480; y = GY - 116 - k * k * 320
 			v.dragon(x, y, -1, 0.14 if lt < 300 or lt > 900 else 0.0, 0.0); _riders(v, x, y, two, lt)
 			if lt > 300 and lt < 700: v.hearts(lt, x + 20, y - 4, 2)},
-	{d = 1500, song = "main", cap = ["AU ZBURAT PESTE GRĂDINI CU CIREȘI ȘI PESTE ZIDURI LUNGI DE PIATRĂ.", "DE PE UN MUNTE ÎNZĂPEZIT, TROLUL LE-A FĂCUT CU MÂNA. NU MAI ERA DE PIATRĂ!", "AU TRECUT ȘI PE LÂNGĂ UN TURN ÎNALT DE FIER, CARE STRĂLUCEA ÎN SOARE."],
+	{d = 1500, song = "main", cap = ["AU ZBURAT PESTE PIRAMIDE, PESTE GRĂDINI CU CIREȘI ȘI PESTE ZIDURI LUNGI DE PIATRĂ.", "DE PE UN MUNTE ÎNZĂPEZIT, TROLUL LE-A FĂCUT CU MÂNA. NU MAI ERA DE PIATRĂ!", "AU TRECUT ȘI PE LÂNGĂ UN TURN ÎNALT DE FIER, CARE STRĂLUCEA ÎN SOARE."],
 		cue = func(lt): at(lt % 60, 0, "flap"); at(lt, 700, "yay"),
 		bg = func(lt, _d):
+			if lt < 320: return {a = 14, b = 8, k = k3((lt - 190) / 60), cx = -lt * 2.4}
 			var a: Array = [8, 10] if lt < 500 else ([10, 6] if lt < 960 else [6, 4])
-			return {a = a[0], b = a[1], k = k3((lt - 230) / 60) if lt < 500 else (k3((lt - 500) / 60) if lt < 960 else k3((lt - 1000) / 60)), cx = -lt * 2.4}, cuts = [[290, 170, V.cut_duo("happy", "happy", "wind") if two else V.cut_hero("p1", "happy", "wind")], [700, 150, V.cut_eye(1, true)], [1160, 170, V.cut_hero("p1", "calm", "wind", 1)]],
+			return {a = a[0], b = a[1], k = k3((lt - 400) / 60) if lt < 500 else (k3((lt - 500) / 60) if lt < 960 else k3((lt - 1000) / 60)), cx = -lt * 2.4}, cuts = [[290, 170, V.cut_duo("happy", "happy", "wind") if two else V.cut_hero("p1", "happy", "wind")], [700, 150, V.cut_eye(1, true)], [1160, 170, V.cut_hero("p1", "calm", "wind", 1)]],
 		draw = func(v, lt, _d):
 			if v.layer: return
 			var cx: float = lt * 2.4 # pământul trece spre dreapta, ei zboară spre stânga
-			if lt < 250: for i in 5: v.tree(fposmod(i * 160 + cx, 800) - 80)
+			if lt < 225: for i in 4: v.palm(fposmod(i * 210 + cx, 840) - 100, i % 2)
+			elif lt < 430: for i in 5: v.tree(fposmod(i * 160 + cx, 800) - 80)
 			if lt >= 1010: v.draw_texture(v.tex.eiffel, Vector2(-220 + (lt - 1010) * 1.5, GY - 288)); for i in 3: v.house(i, fposmod(i * 280 + cx, 840) - 100)
-			v.ground("tiles" if lt < 250 else ("tiles_zid" if lt < 530 else ("tiles_alpi" if lt < 1010 else "tiles_paris")), -cx)
+			v.ground("tiles_piramide" if lt < 230 else "tiles" if lt < 430 else ("tiles_zid" if lt < 530 else ("tiles_alpi" if lt < 1010 else "tiles_paris")), -cx)
 			if lt >= 530 and lt < 1010: v.troll(-90 + (lt - 530) * 1.55, GY, 1, 11 if int(lt / 16) % 2 else 0); v.snow(lt)
-			if lt < 250: v.petals(lt)
+			if lt >= 220 and lt < 530: v.petals(lt)
 			var x := 260 + sin(lt * 0.01) * 40; var y := 44 + sin(lt * 0.04) * 12; v.dragon(x, y); _riders(v, x, y, two, 9999)
 			for i in 6: v.px(x + 150 + fposmod(lt * 6 + i * 62, 240), y + 24 + i * 13, 18, 2, Color(1, 1, 1, 0.6))},
 	{d = 1080, song = "sad", cap = ["CÂND AU AJUNS ACASĂ, SATUL ERA ÎNCĂ GRI ȘI TRIST.", "{P} A URCAT PE DEAL ȘI A PUS STEAUA LA LOCUL EI." if two else "GUGU L-A AȘTEPTAT CU O BAGHETĂ, IAR {P} A PUS STEAUA LA LOCUL EI."],
@@ -221,14 +226,14 @@ static func outro(two: bool) -> Array: return [
 				if glad: v.joy(q[0], q[1], lt + q[2])
 				else: v.hero(q[0], q[1])
 			if glad: v.confetti(lt)},
-	{d = 1260, song = "party", cap = ["ÎN SEARA ACEEA, TOT SATUL A FĂCUT O PETRECERE MARE.", "AU VENIT ȘI DRAGONUL, TROLUL ȘI LEUL. ACUM ERAU TOȚI PRIETENI!"],
+	{d = 1260, song = "party", cap = ["ÎN SEARA ACEEA, TOT SATUL A FĂCUT O PETRECERE MARE.", "AU VENIT ȘI DRAGONUL, TROLUL, LEUL ȘI SFINXUL. ACUM ERAU TOȚI PRIETENI!"],
 		cue = func(lt): at(lt % 170, 80, "boom"); at(lt % 180, 0, "yay"),
 		bg = func(lt, _d): return {a = "night", cx = lt * 0.1}, cuts = [[300, 170, V.cut_hero("pigeon", "happy", "happy", 1)], [700, 170, V.cut_hero("p1", "wink", "happy")]],
 		draw = func(v, lt, _d):
 			if v.layer: return
 			v.st.bg_a._fireworks_on(v, v.T); v.star(320, 56, 1, 0.8); v.ground("tiles", 0, NIGHT); v.village(true, 130, NIGHT.lightened(0.3))
 			var a := Vector2(-10, 104); for i in 17: var b := Vector2(-10 + (i + 1) * 40, 112 + sin(i * 0.8) * 8); v.draw_line(a, b, Color("2b1d2e"), 2); v.glow(b.x, b.y + 8, 18, Color(V.Rb[i % 6], 0.6)); v.draw_circle(b + Vector2(0, 8), 6, Color("2b1d2e")); v.draw_circle(b + Vector2(0, 8), 5, V.Rb[i % 6]); v.px(b.x - 2, b.y + 5, 2, 2, Color.WHITE); a = b
-			v.dragon(-24, GY - 118, 1, 0.0); v.troll(572, GY, -1, 11 if int(lt / 24) % 2 else 0); v.lion(430 + sin(lt * 0.05) * 20, GY + 6, -1, true, V.hop(lt, 0.1, 12)); v.joy(v.me(), 250, lt); v.joy("pigeon", 312, lt + 9, -1); v.confetti(lt, 50)},
+			v.dragon(-24, GY - 118, 1, 0.0); v.sphinx(178, 1); v.troll(572, GY, -1, 11 if int(lt / 24) % 2 else 0); v.lion(430 + sin(lt * 0.05) * 20, GY + 6, -1, true, V.hop(lt, 0.1, 12)); v.joy(v.me(), 290, lt); v.joy("pigeon", 346, lt + 9, -1); v.confetti(lt, 50)},
 	{d = 1080, song = "calm", cap = ["MAI TÂRZIU, {P} ȘI GUGU AU URCAT PE ACOPERIȘ CU O BAGHETĂ CALDĂ.", "STEAUA CURCUBEU STRĂLUCEA DEASUPRA LOR, MAI TARE CA NICIODATĂ."],
 		cue = func(lt): at(lt, 500, "coo"),
 		bg = func(lt, _d): return {a = "night", cx = 500 + lt * 0.1}, cuts = [[600, 260, V.cut_duo("calm", "calm", "calm")]],
@@ -243,7 +248,7 @@ static func outro(two: bool) -> Array: return [
 		draw = func(v, lt, _d):
 			if v.layer: return
 			v.st.bg_a._fireworks_on(v, v.T); v.ground("tiles", 0, NIGHT); v.flowers(20, 1.1, 0.0, 41); v.Txt.draw(v, "SFÂRȘIT", 320, 50, 7, V.GOLD, 1, Color("35207a"), Color("fff6c0"))
-			var x: float = 690 - lt * 1.35; v.hero(v.me(), x, GY, -1, "walk"); v.hero("pigeon", x + 58, GY, -1, "walk"); v.lion(x + 180, GY, -1, true, V.hop(lt, 0.1, 6)); v.troll(x + 350, GY, -1, 0, false, true); v.dragon(x + 480, 120 + sin(lt * 0.04) * 8)},
+			var x: float = 690 - lt * 1.35; v.hero(v.me(), x, GY, -1, "walk"); v.hero("pigeon", x + 58, GY, -1, "walk"); v.sphinx(x + 170, -1, 2); v.lion(x + 330, GY, -1, true, V.hop(lt, 0.1, 6)); v.troll(x + 490, GY, -1, 0, false, true); v.dragon(x + 610, 120 + sin(lt * 0.04) * 8)},
 ]
 
 ## înălțimea dealului sub x (la fel ca în tools/story_art.gd)
@@ -261,8 +266,10 @@ static func path_bg(st, t: float) -> Dictionary: return {a = st.from, b = st.fro
 static func path(v, t: float) -> void:
 	if v.layer: return
 	var from: int = v.st.from; var k := path_k(t); var walk := minf(t, 330); var cx := walk * 2.6; var y := 280.0; var Th: GDScript = v.st.bg_a.Themes
-	var mark := 760 - minf(1, t / 330) * 250 # reperul lumii noi: turnul Eiffel sau pagoda și poarta torii
+	var mark := 760 - minf(1, t / 330) * 250 # reperul lumii noi: turnul Eiffel, pagoda și poarta torii sau o girafă
 	if from == 3: v.draw_texture(v.tex.eiffel, Vector2(mark - 100, y - 284), Color(1, 1, 1, minf(1, k * 1.5)))
+	elif from == 11:
+		var c := Color(1, 1, 1, minf(1, k * 1.5)); v.draw_texture_rect_region(v.tex.acacie, Rect2(mark - 30, y - 128, 160, 128), Rect2(0, 0, 160, 128), c); v.draw_texture_rect_region(v.tex.girafa, Rect2(mark - 90, y - 139, 96, 140), Rect2(int(v.T * 2.5) % 4 * 96, 0, 96, 140), c)
 	else: v.draw_texture(v.tex.pagoda, Vector2(mark + 20, y - 160), Color(1, 1, 1, minf(1, k * 1.5))); v.draw_texture(v.tex.torii, Vector2(mark - 100, y - 108), Color(1, 1, 1, minf(1, k * 1.5)))
 	for w in 2:
 		var T: Dictionary = Th.of(from + w); var c := Color(T.tint, 1.0 if w == 0 else k); if c.a <= 0: continue

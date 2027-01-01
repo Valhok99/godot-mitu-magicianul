@@ -48,10 +48,10 @@ static func stars() -> void:
 		for i in 4: im.blit_rect(star_img(q[1], q[2], ["vesel", "vesel_", "trist", "trist_"][i]), Rect2i(0, 0, q[2], q[2]), Vector2i(i * q[2], 0))
 		save(im, q[0])
 	save(star_img(15.0, 40, ""), "stea_mica")
-	var sh := Sc.img(120, 40) # trei cioburi, fiecare cu culoarea lui
-	for i in 3:
-		var g := Rig.new(40, 40, Vector2(20, 20)); var C: Array = [["c47a12", "ffc62e", "fff0a0"], ["b83468", "ff7aa2", "ffd0e0"], ["1f8f7a", "5ed0b4", "d0fff0"]][i]
-		var P: Array = [[[-2, -13], [9, 6], [2, 11], [-9, 8]], [[4, -13], [10, 2], [1, 12], [-8, 3]], [[-7, -10], [6, -8], [9, 7], [-3, 12]]][i]
+	var sh := Sc.img(160, 40) # patru cioburi, fiecare cu culoarea lui
+	for i in 4:
+		var g := Rig.new(40, 40, Vector2(20, 20)); var C: Array = [["c47a12", "ffc62e", "fff0a0"], ["b83468", "ff7aa2", "ffd0e0"], ["1f8f7a", "5ed0b4", "d0fff0"], ["3f5fb8", "8fb8ff", "e4eeff"]][i]
+		var P: Array = [[[-2, -13], [9, 6], [2, 11], [-9, 8]], [[4, -13], [10, 2], [1, 12], [-8, 3]], [[-7, -10], [6, -8], [9, 7], [-3, 12]], [[1, -14], [8, -2], [5, 11], [-7, 5]]][i]
 		g.poly(P, [Color(C[1])], false); var ce: Array = [0.5, 1]
 		g.poly([P[0], ce, P[3]], [Color(C[2])], false); g.poly([P[1], P[2], ce], [Color(C[0])], false); g.line(P[0][0], P[0][1], ce[0], ce[1], Color.WHITE); g.outline(); g.outline()
 		Sc.put(sh, g, i * 40, 0)
@@ -148,13 +148,14 @@ static func book() -> void:
 			im.set_pixel(x, y, c)
 	for x in range(168, 284): # marea de pe hartă
 		for y in range(20, 128): im.set_pixel(x, y, Color("86c4e8") if (x + int(sin(y * 0.6) * 2)) % 14 > 1 or y % 8 != 0 else Color("b4e0f8"))
-	for q in [[196, 96, 26, 21], [250, 50, 24, 18], [258, 104, 22, 16], [214, 54, 18, 13]]: # uscatul
-		for y in range(q[1] - q[3], q[1] + q[3]): for x in range(q[0] - q[2], mini(283, q[0] + q[2])):
+	for q in [[196, 96, 26, 21], [250, 50, 24, 18], [258, 104, 22, 16], [214, 54, 18, 13], [229, 113, 16, 14]]: # uscatul
+		for y in range(q[1] - q[3], mini(127, q[1] + q[3])): for x in range(q[0] - q[2], mini(283, q[0] + q[2])):
 			var a := atan2(y - q[1], x - q[0]); var u := Vector2((x - q[0]) / float(q[2]), (y - q[1]) / float(q[3])).length() + sin(a * 5 + q[0]) * 0.1
-			if u < 0.92 and y > 20: im.set_pixel(x, y, Color("8fcf6a") if u < 0.66 else (Color("b4e484") if u < 0.8 else Color("f0dca0")))
+			if u < 0.92 and y > 20: im.set_pixel(x, y, (Color("8fcf6a") if q[0] != 229 else Color("f2d08a")) if u < 0.66 else (Color("b4e484") if u < 0.8 else Color("f0dca0")))
 	var g := Rig.new(w, h, Vector2.ZERO)
 	for q in [[212, 54], [221, 57], [244, 45], [253, 42]]: g.poly([[q[0] - 6, q[1] + 5], [q[0], q[1] - 6], [q[0] + 6, q[1] + 5]], R(["5e5a80", "8f8aae"])); g.poly([[q[0] - 2, q[1] - 2], [q[0], q[1] - 6], [q[0] + 2, q[1] - 2]], [Color.WHITE], false)
 	for q in [[188, 90], [204, 104], [265, 110], [252, 100]]: g.ell(q[0], q[1], 4, 4, R(["2f7034", "4c9c44"])); g.dot(q[0], q[1] + 3, 1, 3, Color("6b3f28"))
+	g.poly([[226, 122], [236, 107], [246, 122]], [Color("d9a860")], false); g.poly([[236, 107], [246, 122], [239, 122]], [Color("a87c3e")], false)
 	g.poly([[191, 104], [191, 98], [195, 94], [199, 98], [199, 104]], R(["b83a30", "e8604c"])) # acasă
 	for f in [[166, 18, 120, 2], [166, 128, 120, 2], [166, 18, 2, 112], [284, 18, 2, 112]]: g.dot(f[0], f[1], f[2], f[3], Color("a8743c"))
 	for i in 5: g.dot(28, 92 + i * 8, 96 - (i * 37) % 30, 2, Color("c4a078")); 
@@ -309,10 +310,10 @@ static func portrait_frog() -> void:
 
 # ---------------------------------------------------------------- prim-plan pe ochii boșilor: rândul de jos al fiecăruia e cel prietenos
 static func eyes() -> void:
-	var w := 640; var h := 112; var im := Sc.img(w, h * 6)
-	for k in 3:
-		var S := Sc.col([["6a1420", "941e2a", "c43434", "e85444", "ff8a68"], ["2f4a30", "456a40", "628c54", "82ac6c", "a8cc88"], ["8a1420", "b8242c", "e23b3b", "ff6450", "ffa070"]][k])
-		var iris: Array = Sc.col([["8a3a08", "d8780c", "ffc428", "fff08a"], ["8a1010", "d82818", "ff6a3a", "ffc080"], ["14603a", "2f9a50", "6cd878", "ccffc0"]][k])
+	var w := 640; var h := 112; var im := Sc.img(w, h * 8)
+	for k in 4:
+		var S := Sc.col([["6a1420", "941e2a", "c43434", "e85444", "ff8a68"], ["2f4a30", "456a40", "628c54", "82ac6c", "a8cc88"], ["8a1420", "b8242c", "e23b3b", "ff6450", "ffa070"], ["a8763c", "d09a58", "f0c484", "f8d8a0", "ffecc4"]][k])
+		var iris: Array = Sc.col([["8a3a08", "d8780c", "ffc428", "fff08a"], ["8a1010", "d82818", "ff6a3a", "ffc080"], ["14603a", "2f9a50", "6cd878", "ccffc0"], ["0e4a44", "1f8074", "3fc0a8", "b4fff0"]][k])
 		for fr in 2:
 			var ir: Array = iris if k != 1 or fr == 0 else Sc.col(["8a5a08", "d8980c", "ffd23c", "fff4a0"]); var oy := (k * 2 + fr) * h
 			for y in h:
@@ -323,8 +324,10 @@ static func eyes() -> void:
 							var row := y / 14; var u := posmod(x + (row % 2) * 14, 28) - 14; var v := y % 14; var d := Vector2(u / 14.0, v / 14.0).length(); l += 1.2 - d * 1.6; if d > 1.0: l = 0
 						1: l += 1.4 * (Sc.rf(x / 5, y / 4) - 0.5) + (1.0 if Sc.rf(x / 13, y / 11) > 0.86 else 0.0)
 						2: l += sin(x * 0.16 + y * 0.05) * 1.1
+						3: l += 0.5 - (0.8 if Sc.rf(x / 6, y / 3) > 0.9 else 0.0)
 					var c: Color = S[clampi(int(l), 0, 4)]
 					if k == 2 and (x < 120 + y * 0.4 or x > 520 - y * 0.4): var q := (x + int(sin(y * 0.14) * 6)) / 9 % 4; c = Sc.col(["ffd93d", "ff9a2e", "fff4e0", "e8a317"])[q]
+					if k == 3 and (x < 116 or x > 524): c = Sc.col(["ffd93d", "ffec90", "e8a317", "2f6fd0", "5a9af0", "1f4a98"])[(0 if (x / 19) % 2 else 3) + (1 if x % 19 < 4 else (2 if x % 19 > 15 else 0))]
 					var X := (x - 320) / 150.0; var top := -34.0 * (1 - X * X) * (1.0 if fr else 0.86) + (0.0 if fr else X * -14.0 * (1 - X * X)); var bot := (26.0 if fr == 0 else 20.0) * (1 - X * X); var Y := y - 58.0
 					if absf(X) < 1:
 						if Y > top - 6 and Y < bot + 5: c = INK
@@ -340,5 +343,9 @@ static func eyes() -> void:
 								if Vector2(x - 304, Y + 18).length() < 6: c = Color.WHITE
 					var br := Y + (41 + X * 7 if fr == 0 else 49 - X * X * 15) # sprânceana: încruntată sau veselă
 					if absf(X) < 1.12 and absf(br) < 8.5 * (1.0 - 0.4 * absf(X)): c = INK if absf(br) > 6.0 * (1.0 - 0.4 * absf(X)) else S[0].darkened(0.3)
+					if k == 3: # ochiul conturat cu negru, ca la egipteni
+						for e in [[146.0, -4.0, 196.0, 14.0, 7.0], [-44.0, 34.0, -74.0, 52.0, 5.0]]:
+							var A := Vector2(e[0], e[1]); var B := Vector2(e[2], e[3]); var P := Vector2(x - 320, Y); var u := clampf((P - A).dot(B - A) / (B - A).length_squared(), 0, 1)
+							if P.distance_to(A.lerp(B, u)) < e[4] * (1 - u * 0.4): c = INK
 					im.set_pixel(x, y + oy, c)
 	save(im, "ochi")

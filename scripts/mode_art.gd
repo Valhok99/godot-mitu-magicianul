@@ -252,8 +252,10 @@ func secret(ci: CanvasItem) -> void:
 		for k in 8: var a := t * 2.4 + k * TAU / 8; px(ci, c.x - 1 + cos(a) * 30, c.y - 1 + sin(a) * 22, 4 if k % 2 else 3, 4 if k % 2 else 3, GOLD if k % 2 else Color("fff6b0"))
 		mini_card(ci, Rect2(c - Vector2(17, 13), Vector2(34, 26)), S.level_idx)
 		if S.secret.had and fposmod(t, 1.0) < 0.66: Txt.draw(ci, "O AI DEJA", c.x, c.y - 42, 1, Color("c9b8e8"), 1)
+static var _mini := {}
 static func mini_card(ci: CanvasItem, r: Rect2, i: int) -> void:
-	ci.draw_rect(r.grow(1), INK); ci.draw_rect(r, Color("fff4e0")); var a: Texture2D = load("res://assets/cards/carte%d.png" % (i + 1)); ci.draw_texture_rect_region(a, r.grow(-2), Rect2(8, 0, 400, 240))
+	ci.draw_rect(r.grow(1), INK); ci.draw_rect(r, Color("fff4e0")); if not _mini.has(i): _mini[i] = load("res://assets/cards/carte%d.png" % (i + 1))
+	ci.draw_texture_rect_region(_mini[i], r.grow(-2), Rect2(8, 0, 400, 240))
 
 # ------------------------------------------------------------ cursa: balonul celor care revin și steagul recordului
 func bubble(ci: CanvasItem, c: Vector2, r: float) -> void:

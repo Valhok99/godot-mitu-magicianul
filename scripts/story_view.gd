@@ -15,7 +15,7 @@ var puppet := {}           # dragonul din poveste
 func _ready() -> void:
 	super()
 	for n in ["stea", "stea_mare", "stea_mica", "cioburi", "case", "deal", "obiecte", "carte", "camera", "acoperis", "portret_mitu", "portret_gugu", "portret_broscoi", "ochi"]: tex[n] = load("res://assets/story/%s.png" % n)
-	for n in ["tiles", "tiles_paris", "tiles_alpi", "tiles_fiord", "tiles_zid", "tiles_templu", "tiles_bambus", "flowers", "eiffel", "pagoda", "torii", "canopy_cires", "trunk_cires", "canopy", "trunk", "brad", "halo", "lampion"]: tex[n] = load("res://assets/sprites/%s.png" % n)
+	for n in ["tiles", "tiles_paris", "tiles_alpi", "tiles_fiord", "tiles_zid", "tiles_templu", "tiles_bambus", "flowers", "eiffel", "pagoda", "torii", "canopy_cires", "trunk_cires", "canopy", "trunk", "brad", "halo", "lampion", "tiles_sfinx", "tiles_piramide", "palmier", "acacie", "girafa"]: tex[n] = load("res://assets/sprites/%s.png" % n)
 
 func _draw() -> void:
 	T = m.time; clip.clear(); var now: float = st.clock()
@@ -73,6 +73,7 @@ func tree(x: float, cires := true, y := GY + 2) -> void:
 
 # ------------------------------------------------------------ steaua, cioburile, obiectele
 ## size: 0 mică, 1 obișnuită, 2 mare; rays = lungimea razelor curcubeu
+func palm(x: float, v: int, y := GY + 2) -> void: draw_texture_rect_region(tex.palmier, Rect2(roundf(x) - 56, y - 128, 112, 128), Rect2(v * 112, 0, 112, 128))
 func star(x: float, y: float, size := 1, rays := 1.0, sad := false, sc := 1.0) -> void:
 	var r: float = [15.0, 30.0, 84.0][size] * sc
 	if rays > 0:
@@ -83,7 +84,7 @@ func star(x: float, y: float, size := 1, rays := 1.0, sad := false, sc := 1.0) -
 	if size == 0: sprite("stea_mica", 0, 40, 40, x, y, sc); return
 	var c: float = 72 if size == 1 else 192; sprite("stea" if size == 1 else "stea_mare", (2 if sad else 0) + (1 if fposmod(T, 3.1) < 0.12 else 0), c, c, x, y, sc, sin(T * 1.2) * 0.05)
 func shard(x: float, y: float, i: int, sc := 1.0) -> void:
-	glow(x, y, 26 * sc + sin(T * 7 + i) * 2, Color([GOLD, Color("ff7aa2"), Color("8fe0c8")][i], 0.6)); sprite("cioburi", i, 40, 40, x, y, sc, sin(T * 2 + i * 2) * 0.2)
+	glow(x, y, 26 * sc + sin(T * 7 + i) * 2, Color([GOLD, Color("ff7aa2"), Color("8fe0c8"), Color("8fb8ff")][i], 0.6)); sprite("cioburi", i, 40, 40, x, y, sc, sin(T * 2 + i * 2) * 0.2)
 	if fposmod(T + i * 0.4, 0.9) < 0.12: glint(x + 8, y - 10, 7)
 func thing(i: int, x: float, y: float, rot_ := 0.0) -> void: sprite("obiecte", i, 80, 80, x, y, 1.0, rot_)
 func glint(x: float, y: float, s: float, c := Color.WHITE) -> void:
@@ -106,6 +107,13 @@ func troll(x: float, y := GY, face := -1, col := 0, shield := false, walk := fal
 func lion(x: float, y := GY, face := -1, tame := true, up := 0.0) -> void:
 	shadow(x, y, 100); if tame: _tame(Vector2(x, y - up), face)
 	else: _boss(leu, LEU, int(T * 15) % 8, 0, Vector2(x, y - up), face)
+
+## Sfinxul: doarme (mode 0), te privește (1), merge (2) sau e prieten (3)
+func sphinx(x: float, face := -1, mode := 3) -> void:
+	shadow(x, GY, 110); var feet := Vector2(x, GY)
+	if mode == 3: _calm_sphinx(feet, face); return
+	_boss(sfinx, SFINX, int(T * 9) % 8 if mode == 2 else 10 + int(T * (2 if mode == 0 else 3)) % 4, 2 if mode == 0 or fposmod(T, 3.1) < 0.12 else 0, feet, face, Color.WHITE, Vector2(1, 1.0 + sin(T * 2) * 0.01))
+	if mode == 0: _zzz(feet + Vector2(face * 46, -92))
 
 # ------------------------------------------------------------ vreme și sărbătoare
 func hearts(lt: float, x: float, y: float, n := 3) -> void:
@@ -172,7 +180,7 @@ static func cut_duo(a: String, b: String, bg: String) -> Callable:
 			else: v.speed(166 + i * 304, 140, p + i * 5, Color(1, 1, 1, 0.45), 30, 80)
 			v.bust(v.me() if i == 0 else "pigeon", a if i == 0 else b, 166 + i * 304, 300, p + i * 20))
 		if bg == "happy": for i in 7: v.glint(50 + i * 90, 50 + (i % 3) * 78, 5 + fposmod(p + i * 11, 24) / 2.2)
-static func cut_eye(k: int, friendly: bool) -> Callable: # 0 dragonul, 1 trolul, 2 leul
+static func cut_eye(k: int, friendly: bool) -> Callable: # 0 dragonul, 1 trolul, 2 leul, 3 Sfinxul
 	return func(v, p: float, d: float):
 		var e := inout(p, d, 8); var h := roundf(112 * e); v.px(0, 0, 640, CAP, Color(0, 0, 0, 0.55 * e)); if h < 2: return
 		v.draw_texture_rect_region(v.tex.ochi, Rect2(0, 140 - h / 2, 640, h), Rect2(sin(p * 0.05) * 3, (k * 2 + (1 if friendly else 0)) * 112 + 56 - h / 2, 640, h))
@@ -199,7 +207,7 @@ static func cut_title(sub: String) -> Callable:
 static func cut_go(two: bool) -> Callable:
 	return func(v, p: float, _d: float):
 		full(v, "det", 320, 300, p, Color(1, 1, 1, 0.35)); v.glow(320, 240, 260, Color(1, 0.95, 0.6, 0.6))
-		for i in 3: var a := p * 0.03 + i * TAU / 3; v.shard(320 + cos(a) * 250, 170 + sin(a) * 40, i, 1.3)
+		for i in 4: var a := p * 0.03 + i * TAU / 4; v.shard(320 + cos(a) * 250, 170 + sin(a) * 40, i, 1.3)
 		v.clip = PackedVector2Array([Vector2.ZERO, Vector2(640, 0), Vector2(640, CAP), Vector2(0, CAP)]); v.bust(v.me(), "det", 208 if two else 320, 342, p); if two: v.bust("pigeon", "det", 446, 330, p + 20)
 		v.clip.clear(); var s := 2.0 + minf(1, p / 20) * 2; Txt.draw(v, "AVENTURA ÎNCEPE!", 320, 34, s, GOLD, 1, Color("35207a"), Color("fff6c0"))
 static func cut_end() -> Callable:

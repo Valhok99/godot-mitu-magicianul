@@ -33,7 +33,7 @@ func run() -> void:
 	for w in only:
 		var q: PackedStringArray = (w as String).split("_"); save.opt.limba = int(q[1]) if q.size() > 1 else 0; m.apply_settings(); var solo: bool = q.size() > 2
 		if w.begins_with("carare"):
-			m.p1_view = "cat"; m.screen = "path"; m.fade = 0; m.get_node("Story").start_path(int(q[0].right(1)), not solo, func(): pass)
+			m.p1_view = "cat"; m.screen = "path"; m.fade = 0; m.get_node("Story").start_path(int(q[0].substr(6)), not solo, func(): pass)
 			for k in 8: m.get_node("Story").t = [20, 130, 190, 250, 320, 380, 440, 505][k]; await wait(3); await shot("%s_%d" % [w, k])
 		elif w.begins_with("intro") or w.begins_with("outro"):
 			m.screen = "story"; m.fade = 0; var st = m.get_node("Story"); st.start(q[0].left(5), not solo, func(): pass); var i := int(q[0].substr(5)); var c = st.scenes[i]
